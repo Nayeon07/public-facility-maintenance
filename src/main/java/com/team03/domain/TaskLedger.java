@@ -1,5 +1,6 @@
 package com.team03.domain;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -106,6 +107,38 @@ public final class TaskLedger {
             throw new IllegalArgumentException("Unknown task: " + taskId);
         }
         return task;
+    }
+
+    // ================= UC04 =================
+
+    /** 배정 대기 목록 정렬: 등급 높은(숫자 작은) 순 → 점수 높은 순 → 산정 일시 이른 순 (명세 4.2). */
+    private static final Comparator<WorkItem> PRIORITY =
+            Comparator.comparingInt((WorkItem item) -> item.getRisk().getGrade())
+                    .thenComparing(item -> item.getRisk().getScore(), Comparator.reverseOrder())
+                    .thenComparing(item -> item.getRisk().getAssessedAt());
+
+    /** "T-301-1"처럼 작업 ID + "-" + 항목 번호로 세부 작업을 찾는다. */
+    public synchronized WorkItem findWorkItem(String workItemId) {
+        Values.text(workItemId, "workItemId");
+        int cut = workItemId.lastIndexOf('-');
+        if (cut <= 0 || cut == workItemId.length() - 1) {
+            throw new IllegalArgumentException("Malformed work item id: " + workItemId);
+        }
+        int itemNo;
+        try {
+            itemNo = Integer.parseInt(workItemId.substring(cut + 1));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Malformed work item id: " + workItemId, e);
+        }
+        return findTask(workItemId.substring(0, cut)).getItem(itemNo);
+    }
+
+    /** 모든 작업의 배정 대기 세부 작업을 우선순위 순으로. 순위가 완전히 같으면 등록 순서를 유지한다. */
+    public synchronized List<WorkItem> getPendingItems() {
+        return tasks.values().stream()
+                .flatMap(task -> task.getPendingItems().stream())
+                .sorted(PRIORITY)
+                .toList();
     }
 
     public synchronized List<MaintenanceTask> tasksForResult(String resultId) {

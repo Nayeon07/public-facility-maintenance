@@ -1,5 +1,6 @@
 package com.team03.domain;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -71,9 +72,32 @@ public final class MaintenanceTask {
         if (!completionReports.isEmpty()) {
             throw new IllegalStateException("Repair items cannot be added after reporting has begun");
         }
-        WorkItem item = new WorkItem(items.size() + 1, part, observation, severity, repairNeeded);
+        WorkItem item = new WorkItem(taskId, items.size() + 1, part, observation, severity, repairNeeded);
         items.add(item);
         return item;
+    }
+
+    // ================= UC04 =================
+
+    /**
+     * 시설의 노후도와 누적 횟수를 한 번만 구해 아직 평가하지 않은 세부 작업마다 넘긴다.
+     * 이미 평가한 항목은 건너뛰므로 두 번 불려도 결과가 같다.
+     */
+    public synchronized void evaluateRisk(LocalDateTime now, RiskCriteria criteria) {
+        Objects.requireNonNull(now, "now");
+        Objects.requireNonNull(criteria, "criteria");
+        Facility facility = origin.facility();
+        int age = facility.getAge(now.toLocalDate());
+        int count = facility.getMaintenanceCount();
+        for (WorkItem item : items) {
+            if (item.state() == TaskState.CREATED) {
+                item.evaluateRisk(age, count, criteria, now);
+            }
+        }
+    }
+
+    public synchronized List<WorkItem> getPendingItems() {
+        return items.stream().filter(WorkItem::isPending).toList();
     }
 
     synchronized void recordCompletion(int itemNo, CompletionReport report) {
