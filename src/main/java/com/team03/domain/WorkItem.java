@@ -86,8 +86,9 @@ public final class WorkItem {
     }
 
     /**
-     * 담당 부서 지정. 부서가 없을 때(첫 배정)나, 직전 배정이 부서 불일치로 반려됐을 때만 바꿀 수 있다.
-     * 같은 부서를 다시 고르면 그대로 둔다 (반려·Non-Pass 재배정은 기존 부서 유지).
+     * 담당 부서 지정
+     * 부서가 없을 때(첫 배정)나, 직전 배정이 부서 불일치로 반려됐을 때만 바꿀 수 있다.
+     * 같은 부서를 다시 고르면 그대로 둔다. 개인 일정 반려 후에는 기존 부서를 유지하며, Non-Pass 후속 작업은 새 세부 작업이므로 부서가 없는 상태에서 시작한다.
      */
     public synchronized void setDepartment(Department dept) {
         Objects.requireNonNull(dept, "dept");

@@ -162,7 +162,7 @@ class Uc03Uc04IntegrationTest {
     }
 
     @Test
-    @DisplayName("IT-07a Non-Pass → 후속 작업이 UC04로 넘어와 새로 산정 · 부서 비어 있음 (누적 횟수 +1은 T14 결정 후)")
+    @DisplayName("IT-07a Non-Pass → 새 후속 작업 생성·재산정 · 부서 없음 · 누적 횟수 반영")
     void it07a_nonPassFollowUpIsReevaluated() {
         TestWorld world = TestWorld.builder(6).departments(1).noDayOff().build();
         Facility facility = world.facilities.get(0);
