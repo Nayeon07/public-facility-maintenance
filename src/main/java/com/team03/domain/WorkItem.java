@@ -136,6 +136,34 @@ public final class WorkItem {
         return List.copyOf(assignments);
     }
 
+    // ================= UC05 =================
+
+    //배정된 담당자가 배정을 수락
+    public synchronized void acceptAssignment(String workerId, LocalDateTime now) {
+        Objects.requireNonNull(now, "now");
+        requireState(TaskState.ASSIGNED, "accept an assignment");
+        activeAssignmentFor(workerId).accept(now);
+    }
+
+    //수락한 담당자가 작업 시작 및 처리 결과 기록 생성
+    public synchronized void startWork(String workerId, LocalDateTime now) {
+        Objects.requireNonNull(now, "now");
+        requireState(TaskState.ASSIGNED, "start work");
+        activeAssignmentFor(workerId).createWorkReport(now);
+        changeState(TaskState.IN_PROGRESS);
+    }
+
+    //작업 중인 담당자가 처리 내용 제출 및 검토 대기 상태로 전환
+    public synchronized void submitWorkReport(String workerId, String content, LocalDateTime now) {
+        Objects.requireNonNull(now, "now");
+        requireState(TaskState.IN_PROGRESS, "submit a work report");
+        Assignment assignment = activeAssignmentFor(workerId);
+        WorkReport report = assignment.getWorkReport()
+                .orElseThrow(() -> new IllegalStateException("Start work before submitting a report"));
+        report.complete(content, now);
+        changeState(TaskState.PENDING_REVIEW);
+    }
+
     private void requirePending() {
         if (!isPending()) {
             throw new IllegalStateException("Item is not waiting for assignment: " + workItemId + " (" + state + ")");
@@ -145,6 +173,25 @@ public final class WorkItem {
     private boolean lastRejectedFor(RejectType type) {
         return !assignments.isEmpty()
                 && assignments.get(assignments.size() - 1).getRejectType().filter(t -> t == type).isPresent();
+    }
+
+    private Assignment activeAssignmentFor(String workerId) {
+        String validatedWorkerId = Values.text(workerId, "workerId");
+        Assignment active = assignments.stream()
+                .filter(Assignment::isActive)
+                .reduce((first, second) -> second)
+                .orElseThrow(() -> new IllegalStateException("No active assignment for " + workItemId));
+        if (!active.getWorker().workerId().equals(validatedWorkerId)) {
+            throw new SecurityException("Only the assigned worker may process " + workItemId);
+        }
+        return active;
+    }
+
+    private void requireState(TaskState expected, String action) {
+        if (state != expected) {
+            throw new IllegalStateException(
+                    "Cannot " + action + " while " + workItemId + " is " + state);
+        }
     }
 
     private void changeState(TaskState next) {
