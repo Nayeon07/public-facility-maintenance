@@ -55,6 +55,17 @@ class MaintenanceWorkerTest {
     }
 
     @Test
+    @DisplayName("R1: 완료 보고가 끝난 배정은 업무량에 세지 않는다")
+    void r1IgnoresCompletedReport() {
+        Assignment completed = give(worker);
+        completed.accept(NOW.minusHours(2));
+        completed.createWorkReport(NOW.minusHours(1)).complete("처리 완료", NOW);
+
+        assertEquals(0, worker.getWorkload());
+        assertTrue(worker.isEligible(TODAY));
+    }
+
+    @Test
     @DisplayName("R2: 오늘 개인 일정으로 반려하면 제외")
     void r2PersonalRejectionToday() {
         give(worker).reject(RejectType.PERSONAL_SCHEDULE, "병원", NOW);
