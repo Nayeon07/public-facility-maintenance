@@ -119,18 +119,36 @@ public final class TaskLedger {
 
     /** "T-301-1"처럼 작업 ID + "-" + 항목 번호로 세부 작업을 찾는다. */
     public synchronized WorkItem findWorkItem(String workItemId) {
-        Values.text(workItemId, "workItemId");
+        MaintenanceTask task = findTaskForWorkItem(workItemId);
         int cut = workItemId.lastIndexOf('-');
-        if (cut <= 0 || cut == workItemId.length() - 1) {
-            throw new IllegalArgumentException("Malformed work item id: " + workItemId);
-        }
         int itemNo;
         try {
             itemNo = Integer.parseInt(workItemId.substring(cut + 1));
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Malformed work item id: " + workItemId, e);
         }
-        return findTask(workItemId.substring(0, cut)).getItem(itemNo);
+        return task.getItem(itemNo);
+    }
+
+    /** 세부 작업 ID에서 소속 유지보수 작업을 찾기 */
+    public synchronized MaintenanceTask findTaskForWorkItem(String workItemId) {
+        Values.text(workItemId, "workItemId");
+        int cut = workItemId.lastIndexOf('-');
+        if (cut <= 0 || cut == workItemId.length() - 1) {
+            throw new IllegalArgumentException("Malformed work item id: " + workItemId);
+        }
+        return findTask(workItemId.substring(0, cut));
+    }
+
+    /** 배정 ID로 그 배정이 속한 세부 작업을 찾는다. */
+    public synchronized WorkItem findWorkItemByAssignment(String assignmentId) {
+        String id = Values.text(assignmentId, "assignmentId");
+        return tasks.values().stream()
+                .flatMap(task -> task.items().stream())
+                .filter(item -> item.getAssignments().stream()
+                        .anyMatch(assignment -> assignment.getAssignmentId().equals(id)))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown assignment: " + id));
     }
 
     /** 모든 작업의 배정 대기 세부 작업을 우선순위 순으로. 순위가 완전히 같으면 등록 순서를 유지한다. */
