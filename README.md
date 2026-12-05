@@ -47,8 +47,7 @@ com.team03
 ├─ inspection      # UC03 시설 점검 등록
 ├─ assignment      # UC04 위험도 평가 및 배정
 ├─ maintenance     # UC05 유지보수 처리
-├─ infrastructure  # 저장소 구현 등 외부 기술 코드
-└─ presentation    # 콘솔 또는 향후 API 진입점
+└─ Main            # UC03 → UC04 → UC05 → 결과 검토 통합 실행 예시
 ```
 
 구현 과정에서 통합 DCD에 정의된 클래스 이름, 메서드와 매개변수를 공통 계약으로 사용합니다.
@@ -68,6 +67,9 @@ macOS 또는 Linux:
 ./gradlew clean test
 ./gradlew run
 ```
+
+`run`은 문제 신고, 위험도 평가, 담당자 배정, 유지보수 완료 보고와 PASS 검토까지의
+통합 시나리오를 콘솔에 출력합니다.
 
 ## 검증
 
