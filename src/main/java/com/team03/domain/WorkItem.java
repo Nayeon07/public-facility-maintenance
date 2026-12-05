@@ -164,6 +164,21 @@ public final class WorkItem {
         changeState(TaskState.PENDING_REVIEW);
     }
 
+    //배정된 담당자가 개인 일정 또는 부서 불일치를 사유로 현재 배정을 반려
+    public synchronized void rejectAssignment(String workerId, RejectType type,
+                                              String reason, LocalDateTime now) {
+        Objects.requireNonNull(type, "type");
+        Objects.requireNonNull(now, "now");
+        requireRejectableState();
+        Assignment assignment = activeAssignmentFor(workerId);
+        assignment.reject(type, reason, now);
+        if (type == RejectType.DEPARTMENT_MISMATCH) {
+            department = null;
+            assignment.discardUnfinishedWorkReport();
+        }
+        changeState(TaskState.WAITING_ASSIGNMENT);
+    }
+
     private void requirePending() {
         if (!isPending()) {
             throw new IllegalStateException("Item is not waiting for assignment: " + workItemId + " (" + state + ")");
@@ -191,6 +206,13 @@ public final class WorkItem {
         if (state != expected) {
             throw new IllegalStateException(
                     "Cannot " + action + " while " + workItemId + " is " + state);
+        }
+    }
+
+    private void requireRejectableState() {
+        if (state != TaskState.ASSIGNED && state != TaskState.IN_PROGRESS) {
+            throw new IllegalStateException(
+                    "Cannot reject an assignment while " + workItemId + " is " + state);
         }
     }
 

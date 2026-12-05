@@ -118,4 +118,17 @@ class AssignmentTest {
         assertThrows(IllegalArgumentException.class,
                 () -> assignment.createWorkReport(ACCEPTED_AT.minusSeconds(1)));
     }
+
+    @Test
+    @DisplayName("반려 시각은 배정 생명주기의 마지막 사건보다 이를 수 없다")
+    void rejectionTimeMustFollowLatestEvent() {
+        Assignment assignment = assignment();
+        assignment.accept(ACCEPTED_AT);
+        assignment.createWorkReport(STARTED_AT);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> assignment.reject(RejectType.PERSONAL_SCHEDULE, "병원",
+                        STARTED_AT.minusSeconds(1)));
+        assertTrue(assignment.isActive());
+    }
 }

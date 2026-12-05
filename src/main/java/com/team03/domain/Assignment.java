@@ -113,9 +113,22 @@ public final class Assignment {
         if (!isActive()) {
             throw new IllegalStateException("Only an active assignment can be rejected");
         }
+        LocalDateTime latestEvent = workReport != null ? workReport.getStartedAt()
+                : acceptedAt != null ? acceptedAt : assignedAt;
+        if (now.isBefore(latestEvent)) {
+            throw new IllegalArgumentException("rejectedAt must not be before the latest assignment event");
+        }
         this.rejectType = type;
         this.rejectReason = reason;
         this.rejectedAt = now;
+    }
+
+    //부서 불일치 반려 때 아직 완료되지 않은 작업 기록을 폐기
+    synchronized void discardUnfinishedWorkReport() {
+        if (workReport != null && workReport.isCompleted()) {
+            throw new IllegalStateException("A completed work report cannot be discarded");
+        }
+        workReport = null;
     }
 
     private boolean isReported() {
