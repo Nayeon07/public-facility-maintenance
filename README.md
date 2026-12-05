@@ -68,3 +68,24 @@ macOS 또는 Linux:
 ./gradlew clean test
 ./gradlew run
 ```
+
+## 검증
+
+- `test`: 단위·통합·동시성 테스트를 실행합니다.
+- `performanceTest`: 순수 Java 도메인 계층의 대량 처리 기준 성능을 별도로 측정합니다.
+
+Windows:
+
+```powershell
+.\gradlew.bat performanceTest
+```
+
+macOS 또는 Linux:
+
+```shell
+./gradlew performanceTest
+```
+
+성능 테스트는 신고 1,000건의 위험도 산정·정렬과 유지보수 작업 500건의 배정·완료 보고를 측정합니다.
+출력되는 처리 시간과 처리량은 네트워크와 데이터베이스가 없는 현재 도메인 계층의 회귀 기준이며,
+향후 서버를 도입하면 API 응답 시간과 동시 사용자 부하를 별도로 검증해야 합니다.

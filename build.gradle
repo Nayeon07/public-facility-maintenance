@@ -6,6 +6,11 @@ plugins {
 group = 'com.team03'
 version = '1.0-SNAPSHOT'
 
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
 repositories {
     mavenCentral()
 }
@@ -21,6 +26,33 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
+}
+
+sourceSets {
+    performanceTest {
+        java.srcDir 'src/performanceTest/java'
+        compileClasspath += sourceSets.main.output + sourceSets.test.output
+        runtimeClasspath += sourceSets.main.output + sourceSets.test.output
+    }
+}
+
+configurations {
+    performanceTestImplementation.extendsFrom testImplementation
+    performanceTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+tasks.register('performanceTest', Test) {
+    group = 'verification'
+    description = '대량 신고 및 유지보수 처리 성능 검증을 실행합니다.'
+    dependsOn tasks.named('testClasses'), tasks.named('performanceTestClasses')
+    testClassesDirs = sourceSets.performanceTest.output.classesDirs
+    classpath = sourceSets.performanceTest.runtimeClasspath
+    useJUnitPlatform()
+    shouldRunAfter test
+    testLogging {
+        events 'passed', 'failed'
+        showStandardStreams = true
+    }
 }
 
 application {
