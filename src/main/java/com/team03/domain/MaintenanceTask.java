@@ -15,7 +15,6 @@ public final class MaintenanceTask {
     private final InspectionResult origin;
     private final List<WorkItem> items = new ArrayList<>();
     private final List<TaskHistory> histories = new ArrayList<>();
-    private final Map<Integer, CompletionReport> completionReports = new LinkedHashMap<>();
     private ReviewResult review;
     private boolean maintenanceCountReflected;
 
@@ -48,8 +47,18 @@ public final class MaintenanceTask {
         return Optional.ofNullable(review);
     }
 
-    public synchronized Map<Integer, CompletionReport> completionReports() {
-        return Map.copyOf(completionReports);
+    //세부 작업 번호별 완료된 처리 결과 (미완료/반려된 보고서는 검토 대상에서 제외)
+    public synchronized Map<Integer, WorkReport> workReports() {
+        Map<Integer, WorkReport> reports = new LinkedHashMap<>();
+        for (WorkItem item : items) {
+            item.getAssignments().stream()
+                    .map(Assignment::getWorkReport)
+                    .flatMap(Optional::stream)
+                    .filter(WorkReport::isCompleted)
+                    .reduce((first, second) -> second)
+                    .ifPresent(report -> reports.put(item.itemNo(), report));
+        }
+        return Map.copyOf(reports);
     }
 
     public synchronized TaskState state() {
@@ -79,7 +88,7 @@ public final class MaintenanceTask {
     }
 
     private WorkItem addItem(String part, String observation, Severity severity, String repairNeeded) {
-        if (!completionReports.isEmpty()) {
+        if (!workReports().isEmpty()) {
             throw new IllegalStateException("Repair items cannot be added after reporting has begun");
         }
         WorkItem item = new WorkItem(taskId, items.size() + 1, part, observation, severity, repairNeeded);
@@ -143,21 +152,6 @@ public final class MaintenanceTask {
         if (allPendingReview && !maintenanceCountReflected) {
             origin.facility().increaseMaintenanceCount();
             maintenanceCountReflected = true;
-        }
-    }
-
-    synchronized void recordCompletion(int itemNo, CompletionReport report) {
-        WorkItem item = getItem(itemNo);
-        Objects.requireNonNull(report, "report");
-        CompletionReport previous = completionReports.putIfAbsent(itemNo, report);
-        if (previous == null) {
-            TaskState before = item.state();
-            item.markReported();
-            histories.add(new TaskHistory(item, before, TaskState.PENDING_REVIEW,
-                    report.content(), LocalDateTime.now()));
-            refreshState();
-        } else if (!previous.equals(report)) {
-            throw new IllegalStateException("A different completion report already exists for item " + itemNo);
         }
     }
 

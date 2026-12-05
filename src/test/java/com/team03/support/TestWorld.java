@@ -11,6 +11,7 @@ import com.team03.domain.RiskCriteria;
 import com.team03.domain.Severity;
 import com.team03.domain.TaskLedger;
 import com.team03.inspection.InspectionController;
+import com.team03.maintenance.MaintenanceController;
 
 import java.time.DayOfWeek;
 import java.time.Duration;
@@ -42,6 +43,7 @@ public final class TestWorld {
     public final MutableClock clock;
     public final TaskLedger ledger;
     public final AssignController assign;
+    public final MaintenanceController maintenance;
     public final InspectionController inspection;
     public final FacilityManager manager;
     public final List<Facility> facilities;
@@ -85,6 +87,7 @@ public final class TestWorld {
         this.workers = List.copyOf(ws);
 
         this.assign = new AssignController(ledger, RiskCriteria.defaults(), departments, new Assigner("배정자"), clock);
+        this.maintenance = new MaintenanceController(ledger, clock);
         this.inspection = new InspectionController(manager, facilities, ledger, assign);
     }
 

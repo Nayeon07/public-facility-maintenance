@@ -1,6 +1,5 @@
 package com.team03.integration;
 
-import com.team03.domain.CompletionReport;
 import com.team03.domain.Department;
 import com.team03.domain.Facility;
 import com.team03.domain.ItemView;
@@ -19,7 +18,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.DayOfWeek;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -151,9 +149,9 @@ class Uc03Uc04IntegrationTest {
         String second = world.report(facility, issue("조명", Severity.SEVERE)) + "-1";
         assertTrue(world.assign.chooseDepartment(second, "D-1").contains(kim));
 
-        // UC05 자리: 김 담당자가 첫 배정을 개인 일정으로 반려 (나연님 코드가 오면 MaintenanceController 경로로 교체)
-        world.ledger.findWorkItem(first).getAssignments().get(0)
-                .reject(RejectType.PERSONAL_SCHEDULE, "병원", LocalDateTime.now(world.clock));
+        var firstAssignment = world.ledger.findWorkItem(first).getAssignments().get(0);
+        world.maintenance.rejectAssignment(firstAssignment.getAssignmentId(), kim.workerId(),
+                RejectType.PERSONAL_SCHEDULE, "병원");
 
         assertFalse(world.assign.assignItem(second, kim.workerId()));
         assertEquals(TaskState.WAITING_ASSIGNMENT, world.ledger.findWorkItem(second).state());
@@ -204,16 +202,23 @@ class Uc03Uc04IntegrationTest {
 
     // ---------------------------------------------------------------
 
-    /** 배정 확정 후, UC05 자리를 대신해 진솔님 receiveCompletion으로 완료 보고를 넣는다. */
+    /** 배정 확정 후 UC05의 수락 → 작업 시작 → 완료 보고를 수행한다. */
     private static void assignAndReport(TestWorld world, String taskId, int items) {
         for (int n = 1; n <= items; n++) {
             String id = taskId + "-" + n;
             world.assign.chooseDepartment(id, "D-1");
             MaintenanceWorker w = world.workers.get((n - 1) % world.workers.size());
             assertTrue(world.assign.assignItem(id, w.workerId()));
-            world.ledger.receiveCompletion(taskId, n, new CompletionReport("처리 완료", Instant.now()));
+            var assignment = world.ledger.findWorkItem(id).getAssignments().get(0);
+            world.maintenance.acceptAssignment(assignment.getAssignmentId(), w.workerId());
+            world.maintenance.startWork(id, w.workerId());
+            world.maintenance.submitWorkReport(id, w.workerId(), "처리 완료");
         }
         assertEquals(TaskState.PENDING_REVIEW, world.ledger.findTask(taskId).state());
+        assertEquals(items, world.inspection.openReview(taskId).reports().size());
+        assertTrue(world.inspection.openReview(taskId).reports().values().stream()
+                .allMatch(report -> report.isCompleted()
+                        && report.getContent().orElseThrow().equals("처리 완료")));
     }
 
     private static int expectedScore(int inspectionPoints, int age, int count) {

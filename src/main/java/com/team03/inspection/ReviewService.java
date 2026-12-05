@@ -40,7 +40,7 @@ final class ReviewService {
                 requireAllReports(task);
             }
             return new ReviewView(task.taskId(), task.origin().resultId(), task.items(),
-                    task.completionReports(), review, review.flatMap(ledger::followUpTaskId));
+                    task.workReports(), review, review.flatMap(ledger::followUpTaskId));
         }
     }
 

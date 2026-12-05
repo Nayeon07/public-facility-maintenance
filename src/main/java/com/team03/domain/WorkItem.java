@@ -41,10 +41,6 @@ public final class WorkItem {
     public String repairNeeded() { return repairNeeded; }
     public TaskState state() { return state; }
 
-    void markReported() {
-        state = TaskState.PENDING_REVIEW;
-    }
-
     void complete() {
         state = TaskState.COMPLETED;
     }

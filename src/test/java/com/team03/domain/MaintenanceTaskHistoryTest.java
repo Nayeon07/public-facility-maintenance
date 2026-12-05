@@ -106,21 +106,6 @@ class MaintenanceTaskHistoryTest {
         assertTrue(task.histories().isEmpty());
     }
 
-    @Test
-    @DisplayName("기존 완료 보고 경로도 모든 항목 보고 후 유지보수 횟수를 반영한다")
-    void legacyCompletionPathAlsoReflectsMaintenanceCount() {
-        task.recordCompletion(1, new CompletionReport(
-                "조명 처리", Instant.parse("2026-12-05T02:00:00Z")));
-        assertEquals(4, facility.getMaintenanceCount());
-
-        task.recordCompletion(2, new CompletionReport(
-                "기둥 처리", Instant.parse("2026-12-05T02:10:00Z")));
-
-        assertEquals(5, facility.getMaintenanceCount());
-        assertEquals(TaskState.PENDING_REVIEW, task.state());
-        assertEquals(2, task.histories().size());
-    }
-
     private void assign(WorkItem item, Department department, LocalDateTime at) {
         item.setDepartment(department);
         assertTrue(item.assign(worker.workerId(), new Assigner("배정자"), at));

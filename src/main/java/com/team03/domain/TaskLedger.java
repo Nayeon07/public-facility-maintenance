@@ -172,10 +172,6 @@ public final class TaskLedger {
                 .toList();
     }
 
-    public synchronized void receiveCompletion(String taskId, int itemNo, CompletionReport report) {
-        findTask(taskId).recordCompletion(itemNo, report);
-    }
-
     public void sendPendingEvaluation(String taskId, Consumer<String> send) {
         Object ticket;
         synchronized (this) {
