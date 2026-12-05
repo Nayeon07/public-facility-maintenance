@@ -14,8 +14,10 @@ public final class MaintenanceTask {
     private final TaskKind kind;
     private final InspectionResult origin;
     private final List<WorkItem> items = new ArrayList<>();
+    private final List<TaskHistory> histories = new ArrayList<>();
     private final Map<Integer, CompletionReport> completionReports = new LinkedHashMap<>();
     private ReviewResult review;
+    private boolean maintenanceCountReflected;
 
     MaintenanceTask(String taskId, TaskKind kind, InspectionResult origin) {
         this.taskId = Values.text(taskId, "taskId");
@@ -32,6 +34,14 @@ public final class MaintenanceTask {
 
     public synchronized List<WorkItem> items() {
         return List.copyOf(items);
+    }
+
+    public synchronized List<TaskHistory> histories() {
+        return List.copyOf(histories);
+    }
+
+    public synchronized boolean isMaintenanceCountReflected() {
+        return maintenanceCountReflected;
     }
 
     public synchronized Optional<ReviewResult> review() {
@@ -100,12 +110,52 @@ public final class MaintenanceTask {
         return items.stream().filter(WorkItem::isPending).toList();
     }
 
+    // ================= UC05 =================
+
+    //컨트롤러가 세부 작업의 상태 변경을 작업에 알리고, 작업은 이력을 남기고 전체 상태를 다시 계산
+    public synchronized void recordItemChange(WorkItem item, TaskState before,
+                                              TaskState after, String content) {
+        recordItemChange(item, before, after, content, LocalDateTime.now());
+    }
+
+    public synchronized void recordItemChange(WorkItem item, TaskState before,
+                                              TaskState after, String content,
+                                              LocalDateTime at) {
+        Objects.requireNonNull(item, "item");
+        Objects.requireNonNull(before, "before");
+        Objects.requireNonNull(after, "after");
+        Objects.requireNonNull(at, "at");
+        if (!items.contains(item)) {
+            throw new IllegalArgumentException("Item does not belong to task " + taskId);
+        }
+        if (item.state() != after) {
+            throw new IllegalStateException(
+                    "Item state is " + item.state() + ", not " + after + ": " + item.workItemId());
+        }
+        histories.add(new TaskHistory(item, before, after, content, at));
+        refreshState();
+    }
+
+    //모든 세부 작업의 완료 보고가 끝난 순간 시설의 유지보수 횟수를 한 번만 반영
+    private void refreshState() {
+        boolean allPendingReview = !items.isEmpty()
+                && items.stream().allMatch(item -> item.state() == TaskState.PENDING_REVIEW);
+        if (allPendingReview && !maintenanceCountReflected) {
+            origin.facility().increaseMaintenanceCount();
+            maintenanceCountReflected = true;
+        }
+    }
+
     synchronized void recordCompletion(int itemNo, CompletionReport report) {
         WorkItem item = getItem(itemNo);
         Objects.requireNonNull(report, "report");
         CompletionReport previous = completionReports.putIfAbsent(itemNo, report);
         if (previous == null) {
+            TaskState before = item.state();
             item.markReported();
+            histories.add(new TaskHistory(item, before, TaskState.PENDING_REVIEW,
+                    report.content(), LocalDateTime.now()));
+            refreshState();
         } else if (!previous.equals(report)) {
             throw new IllegalStateException("A different completion report already exists for item " + itemNo);
         }
