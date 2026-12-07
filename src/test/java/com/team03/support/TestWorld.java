@@ -88,7 +88,7 @@ public final class TestWorld {
 
         this.assign = new AssignController(ledger, RiskCriteria.defaults(), departments, new Assigner("배정자"), clock);
         this.maintenance = new MaintenanceController(ledger, clock);
-        this.inspection = new InspectionController(manager, facilities, ledger, assign);
+        this.inspection = new InspectionController(manager, facilities, ledger, assign, clock);
     }
 
     public static Builder builder(long seed) {

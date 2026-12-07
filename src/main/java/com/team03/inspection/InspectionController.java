@@ -23,13 +23,18 @@ public final class InspectionController {
     private final Clock clock;
 
     public InspectionController(FacilityManager currentManager, Collection<Facility> facilities,
-                                TaskLedger ledger, RiskEvaluation riskEvaluation) {
+                                TaskLedger ledger, RiskEvaluation riskEvaluation, Clock clock) {
         this.manager = Objects.requireNonNull(currentManager, "currentManager");
         this.catalog = new FacilityCatalog(facilities);
         this.ledger = Objects.requireNonNull(ledger, "ledger");
         this.riskEvaluation = Objects.requireNonNull(riskEvaluation, "riskEvaluation");
-        this.clock = Clock.systemUTC();
+        this.clock = Objects.requireNonNull(clock, "clock");
         this.reviews = new ReviewService(ledger, manager, clock);
+    }
+
+    public InspectionController(FacilityManager currentManager, Collection<Facility> facilities,
+                                TaskLedger ledger, RiskEvaluation riskEvaluation) {
+        this(currentManager, facilities, ledger, riskEvaluation, Clock.systemUTC());
     }
 
     public Facility selectFacility(String facilityId) {

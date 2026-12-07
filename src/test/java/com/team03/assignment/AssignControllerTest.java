@@ -77,7 +77,7 @@ class AssignControllerTest {
         assign = new AssignController(ledger, RiskCriteria.defaults(), List.of(elec, paint),
                 new Assigner("배정자"), clock);
         inspection = new InspectionController(new FacilityManager("M-1", "시설관리자"),
-                List.of(oldPark, newBridge), ledger, assign);
+                List.of(oldPark, newBridge), ledger, assign, clock);
     }
 
     private String report(String facilityId, String resultId, IssueInput... issues) {
@@ -100,6 +100,7 @@ class AssignControllerTest {
         assertEquals(80, slide.getRisk().getScore());   // 50 + 18 + 12
         assertEquals(1, slide.getRisk().getGrade());
         assertEquals(LocalDateTime.of(2026, 12, 4, 10, 0), slide.getRisk().getAssessedAt());
+        assertEquals(clock.instant(), ledger.findTask(taskId).origin().recordedAt());
         assertEquals(TaskState.WAITING_ASSIGNMENT, light.state());
         assertEquals(TaskState.WAITING_ASSIGNMENT, ledger.findTask(taskId).state());
     }
@@ -201,7 +202,7 @@ class AssignControllerTest {
         AssignController night = new AssignController(ledger, RiskCriteria.defaults(), List.of(dept),
                 new Assigner("배정자"), clock);
         InspectionController reporter = new InspectionController(new FacilityManager("M-1", "시설관리자"),
-                List.of(oldPark), ledger, night);
+                List.of(oldPark), ledger, night, clock);
         String taskId = reporter.reportIssues("F-OLD", "R-N", List.of(issue("조명", Severity.MINOR))).taskId();
 
         assertEquals(List.of(friOff), night.chooseDepartment(taskId + "-1", "D-X"));
