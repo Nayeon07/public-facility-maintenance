@@ -172,6 +172,17 @@ public final class TaskLedger {
                 .toList();
     }
 
+    /** 유지보수 담당자가 현재 처리할 수 있는 활성 배정의 세부 작업 목록. */
+    public synchronized List<WorkItem> activeItemsForWorker(String workerId) {
+        String id = Values.text(workerId, "workerId");
+        return tasks.values().stream()
+                .flatMap(task -> task.items().stream())
+                .filter(item -> item.getAssignments().stream()
+                        .anyMatch(assignment -> assignment.isActive()
+                                && assignment.getWorker().workerId().equals(id)))
+                .toList();
+    }
+
     public void sendPendingEvaluation(String taskId, Consumer<String> send) {
         Object ticket;
         synchronized (this) {

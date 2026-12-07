@@ -8,6 +8,7 @@ import com.team03.domain.WorkItem;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Objects;
 
 /** UC05 유지보수 처리의 시스템 진입점. */
@@ -24,6 +25,11 @@ public final class MaintenanceController {
 
     public MaintenanceController(TaskLedger ledger) {
         this(ledger, Clock.system(SERVICE_ZONE));
+    }
+
+    /** 담당자가 현재 수락·시작·반려할 수 있는 활성 배정 작업 조회. */
+    public List<WorkItem> showAssignedItems(String workerId) {
+        return ledger.activeItemsForWorker(workerId);
     }
 
     //배정 ID로 자신의 배정을 수락 (세부 작업 상태는 ASSIGNED 유지)
