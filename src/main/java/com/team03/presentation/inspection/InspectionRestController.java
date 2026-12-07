@@ -9,6 +9,7 @@ import com.team03.presentation.inspection.dto.ReviewConfirmationRequest;
 import com.team03.presentation.inspection.dto.ReviewDetailResponse;
 import com.team03.presentation.inspection.dto.ReviewOutcomeResponse;
 import com.team03.presentation.inspection.dto.SubmissionResponse;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,14 +31,14 @@ public class InspectionRestController {
 
     @PostMapping("/normal")
     @ResponseStatus(HttpStatus.CREATED)
-    InspectionResultResponse recordNormal(@RequestBody NormalInspectionRequest request) {
+    InspectionResultResponse recordNormal(@Valid @RequestBody NormalInspectionRequest request) {
         return InspectionResultResponse.from(
                 inspection.recordNormal(request.facilityId(), request.resultId()));
     }
 
     @PostMapping("/issues")
     @ResponseStatus(HttpStatus.CREATED)
-    SubmissionResponse reportIssues(@RequestBody IssueReportRequest request) {
+    SubmissionResponse reportIssues(@Valid @RequestBody IssueReportRequest request) {
         return SubmissionResponse.from(inspection.reportIssues(
                 request.facilityId(), request.resultId(), request.toInputs()));
     }
@@ -56,7 +57,7 @@ public class InspectionRestController {
 
     @PostMapping("/reviews/{taskId}")
     ReviewOutcomeResponse confirmReview(@PathVariable String taskId,
-                                        @RequestBody ReviewConfirmationRequest request) {
+                                        @Valid @RequestBody ReviewConfirmationRequest request) {
         return ReviewOutcomeResponse.from(
                 inspection.confirmReview(taskId, request.toInputs()));
     }

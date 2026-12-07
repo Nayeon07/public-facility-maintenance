@@ -9,6 +9,7 @@ import com.team03.presentation.maintenance.dto.RejectionRequest;
 import com.team03.presentation.maintenance.dto.WorkReportRequest;
 import com.team03.presentation.maintenance.dto.WorkerItemsResponse;
 import com.team03.presentation.maintenance.dto.WorkerRequest;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,7 +37,7 @@ public class MaintenanceRestController {
     @PostMapping("/assignments/{assignmentId}/accept")
     public MaintenanceActionResponse acceptAssignment(
             @PathVariable String assignmentId,
-            @RequestBody WorkerRequest request) {
+            @Valid @RequestBody WorkerRequest request) {
         String workItemId = findAssignedItem(assignmentId, request.workerId()).workItemId();
         maintenance.acceptAssignment(assignmentId, request.workerId());
         return new MaintenanceActionResponse(
@@ -46,7 +47,7 @@ public class MaintenanceRestController {
     @PostMapping("/items/{workItemId}/start")
     public MaintenanceActionResponse startWork(
             @PathVariable String workItemId,
-            @RequestBody WorkerRequest request) {
+            @Valid @RequestBody WorkerRequest request) {
         maintenance.startWork(workItemId, request.workerId());
         return new MaintenanceActionResponse(null, workItemId, TaskState.IN_PROGRESS);
     }
@@ -54,7 +55,7 @@ public class MaintenanceRestController {
     @PostMapping("/items/{workItemId}/report")
     public MaintenanceActionResponse submitWorkReport(
             @PathVariable String workItemId,
-            @RequestBody WorkReportRequest request) {
+            @Valid @RequestBody WorkReportRequest request) {
         maintenance.submitWorkReport(workItemId, request.workerId(), request.content());
         return new MaintenanceActionResponse(null, workItemId, TaskState.PENDING_REVIEW);
     }
@@ -62,7 +63,7 @@ public class MaintenanceRestController {
     @PostMapping("/assignments/{assignmentId}/reject")
     public MaintenanceActionResponse rejectAssignment(
             @PathVariable String assignmentId,
-            @RequestBody RejectionRequest request) {
+            @Valid @RequestBody RejectionRequest request) {
         String workItemId = findAssignedItem(assignmentId, request.workerId()).workItemId();
         maintenance.rejectAssignment(
                 assignmentId, request.workerId(), request.type(), request.reason());

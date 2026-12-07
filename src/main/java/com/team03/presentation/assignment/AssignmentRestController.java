@@ -8,6 +8,7 @@ import com.team03.presentation.assignment.dto.AssignmentResponse;
 import com.team03.presentation.assignment.dto.CandidateResponse;
 import com.team03.presentation.assignment.dto.DepartmentResponse;
 import com.team03.presentation.assignment.dto.DepartmentSelectionRequest;
+import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,7 +48,7 @@ public class AssignmentRestController {
     @PostMapping("/items/{workItemId}/department")
     public List<CandidateResponse> chooseDepartment(
             @PathVariable String workItemId,
-            @RequestBody DepartmentSelectionRequest request) {
+            @Valid @RequestBody DepartmentSelectionRequest request) {
         return assignment.chooseDepartment(workItemId, request.departmentId()).stream()
                 .map(CandidateResponse::from)
                 .toList();
@@ -56,7 +57,7 @@ public class AssignmentRestController {
     @PostMapping("/items/{workItemId}/assignee")
     public AssignmentResponse assignItem(
             @PathVariable String workItemId,
-            @RequestBody AssignmentRequest request) {
+            @Valid @RequestBody AssignmentRequest request) {
         boolean assigned = assignment.assignItem(workItemId, request.workerId());
         return new AssignmentResponse(workItemId, request.workerId(), assigned,
                 assigned ? TaskState.ASSIGNED : TaskState.WAITING_ASSIGNMENT);
