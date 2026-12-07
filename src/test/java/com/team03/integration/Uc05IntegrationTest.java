@@ -91,7 +91,7 @@ class Uc05IntegrationTest {
 
         MaintenanceTask task = world.ledger.findTask(taskId);
         assertEquals(TaskState.PENDING_REVIEW, task.state());
-        assertEquals(5, task.histories().size(), "반려 자체는 작업 이력에 추가하지 않는다");
+        assertEquals(4, task.histories().size(), "반려에 따른 배정 대기 전환을 작업 이력에 기록한다");
         assertEquals(1, task.workReports().size());
         assertEquals("기둥 재도장 완료", task.workReports().get(1).getContent().orElseThrow());
     }

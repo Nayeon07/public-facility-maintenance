@@ -28,12 +28,8 @@ public final class MaintenanceController {
 
     //배정 ID로 자신의 배정을 수락 (세부 작업 상태는 ASSIGNED 유지)
     public void acceptAssignment(String assignmentId, String workerId) {
-        LocalDateTime now = now();
         WorkItem item = ledger.findWorkItemByAssignment(assignmentId);
-        MaintenanceTask task = ledger.findTaskForWorkItem(item.workItemId());
-        TaskState before = item.state();
-        item.acceptAssignment(workerId, now);
-        task.recordItemChange(item, before, item.state(), "배정 수락", now);
+        item.acceptAssignment(workerId, now());
     }
 
     //수락한 세부 작업의 처리 시작
@@ -56,11 +52,15 @@ public final class MaintenanceController {
         task.recordItemChange(item, before, item.state(), "완료 보고", now);
     }
 
-    //현재 배정을 반려 (반려 정보는 Assignment가 관리하며 별도 TaskHistory는 만들지 않음)
+    //현재 배정을 반려하고 세부 작업의 배정 대기 전환을 작업 이력에 기록
     public void rejectAssignment(String assignmentId, String workerId,
                                  RejectType type, String reason) {
+        LocalDateTime now = now();
         WorkItem item = ledger.findWorkItemByAssignment(assignmentId);
-        item.rejectAssignment(workerId, type, reason, now());
+        MaintenanceTask task = ledger.findTaskForWorkItem(item.workItemId());
+        TaskState before = item.state();
+        item.rejectAssignment(workerId, type, reason, now);
+        task.recordItemChange(item, before, item.state(), "배정 반려", now);
     }
 
     private LocalDateTime now() {

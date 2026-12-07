@@ -86,14 +86,13 @@ class MaintenanceControllerTest {
         assertEquals(TaskState.PENDING_REVIEW, task.state());
         assertEquals("배선 교체 완료", assignment.getWorkReport().orElseThrow().getContent().orElseThrow());
         assertEquals(3, facility.getMaintenanceCount());
-        assertEquals(3, task.histories().size());
-        assertEquals("배정 수락", task.histories().get(0).content());
-        assertEquals("작업 시작", task.histories().get(1).content());
-        assertEquals("완료 보고", task.histories().get(2).content());
+        assertEquals(2, task.histories().size());
+        assertEquals("작업 시작", task.histories().get(0).content());
+        assertEquals("완료 보고", task.histories().get(1).content());
     }
 
     @Test
-    @DisplayName("개인 일정 반려는 부서를 유지하고 작업 이력을 추가하지 않는다")
+    @DisplayName("개인 일정 반려는 부서를 유지하고 배정 대기 전환을 기록한다")
     void rejectsForPersonalSchedule() {
         controller.rejectAssignment(assignment.getAssignmentId(), worker.workerId(),
                 RejectType.PERSONAL_SCHEDULE, "병원 진료");
@@ -101,7 +100,10 @@ class MaintenanceControllerTest {
         assertEquals(TaskState.WAITING_ASSIGNMENT, item.state());
         assertEquals(department, item.getDepartment().orElseThrow());
         assertEquals(RejectType.PERSONAL_SCHEDULE, assignment.getRejectType().orElseThrow());
-        assertTrue(task.histories().isEmpty());
+        assertEquals(1, task.histories().size());
+        assertEquals(TaskState.ASSIGNED, task.histories().get(0).before());
+        assertEquals(TaskState.WAITING_ASSIGNMENT, task.histories().get(0).after());
+        assertEquals("배정 반려", task.histories().get(0).content());
     }
 
     @Test
@@ -119,7 +121,8 @@ class MaintenanceControllerTest {
         assertEquals(TaskState.WAITING_ASSIGNMENT, item.state());
         assertTrue(item.getDepartment().isEmpty());
         assertTrue(assignment.getWorkReport().isEmpty());
-        assertEquals(historiesBeforeReject, task.histories().size());
+        assertEquals(historiesBeforeReject + 1, task.histories().size());
+        assertEquals("배정 반려", task.histories().get(historiesBeforeReject).content());
     }
 
     @Test

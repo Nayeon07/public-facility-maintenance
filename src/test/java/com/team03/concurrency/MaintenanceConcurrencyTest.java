@@ -47,7 +47,7 @@ class MaintenanceConcurrencyTest {
 
         MaintenanceTask task = world.ledger.findTask(taskId);
         assertEquals(TaskState.PENDING_REVIEW, task.state());
-        assertEquals(3, task.histories().size());
+        assertEquals(2, task.histories().size());
         assertEquals(1, task.workReports().size());
     }
 
@@ -81,7 +81,7 @@ class MaintenanceConcurrencyTest {
         assertEquals(TaskState.PENDING_REVIEW, task.state());
         assertEquals(initialCount + 1, facility.getMaintenanceCount());
         assertEquals(2, task.workReports().size());
-        assertEquals(6, task.histories().size());
+        assertEquals(4, task.histories().size());
     }
 
     @RepeatedTest(30)
@@ -102,7 +102,9 @@ class MaintenanceConcurrencyTest {
         assertSingleSuccess(results);
         assertEquals(TaskState.WAITING_ASSIGNMENT, item.state());
         assertEquals(RejectType.PERSONAL_SCHEDULE, assignment.getRejectType().orElseThrow());
-        assertTrue(world.ledger.findTask(taskId).histories().isEmpty());
+        MaintenanceTask task = world.ledger.findTask(taskId);
+        assertEquals(1, task.histories().size());
+        assertEquals("배정 반려", task.histories().get(0).content());
     }
 
     private static MaintenanceWorker assign(TestWorld world, String itemId, String deptId) {
