@@ -1,6 +1,7 @@
 plugins {
     id 'java'
-    id 'application'
+    id 'org.springframework.boot' version '3.5.16'
+    id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com.team03'
@@ -16,8 +17,8 @@ repositories {
 }
 
 dependencies {
-    testImplementation platform('org.junit:junit-bom:5.10.0')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -43,7 +44,7 @@ configurations {
 
 tasks.register('performanceTest', Test) {
     group = 'verification'
-    description = '대량 신고 및 유지보수 처리 성능 검증을 실행합니다.'
+    description = '대량 신고 및 유지보수 처리 성능 검증 실행'
     dependsOn tasks.named('testClasses'), tasks.named('performanceTestClasses')
     testClassesDirs = sourceSets.performanceTest.output.classesDirs
     classpath = sourceSets.performanceTest.runtimeClasspath
@@ -55,6 +56,3 @@ tasks.register('performanceTest', Test) {
     }
 }
 
-application {
-    mainClass = 'com.team03.Main'
-}
