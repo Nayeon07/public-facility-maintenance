@@ -44,6 +44,21 @@ public final class MaintenanceTask {
         return maintenanceCountReflected;
     }
 
+    public synchronized boolean allItemsPendingReview() {
+        return !items.isEmpty()
+                && items.stream().allMatch(item -> item.state() == TaskState.PENDING_REVIEW);
+    }
+
+    public synchronized void markMaintenanceCountReflected() {
+        if (!allItemsPendingReview()) {
+            throw new IllegalStateException("Every item must be pending review: " + taskId);
+        }
+        if (!maintenanceCountReflected) {
+            origin.facility().increaseMaintenanceCount();
+            maintenanceCountReflected = true;
+        }
+    }
+
     public synchronized Optional<ReviewResult> review() {
         return Optional.ofNullable(review);
     }
@@ -151,11 +166,8 @@ public final class MaintenanceTask {
     private void refreshState() {
         state = items.stream().map(WorkItem::state)
                 .min(Comparator.naturalOrder()).orElse(TaskState.CREATED);
-        boolean allPendingReview = !items.isEmpty()
-                && items.stream().allMatch(item -> item.state() == TaskState.PENDING_REVIEW);
-        if (allPendingReview && !maintenanceCountReflected) {
-            origin.facility().increaseMaintenanceCount();
-            maintenanceCountReflected = true;
+        if (allItemsPendingReview()) {
+            markMaintenanceCountReflected();
         }
     }
 

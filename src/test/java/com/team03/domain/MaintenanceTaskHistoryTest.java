@@ -68,17 +68,18 @@ class MaintenanceTaskHistoryTest {
         report(first, ASSIGNED_AT.plusMinutes(2));
 
         assertEquals(4, facility.getMaintenanceCount());
+        assertFalse(task.allItemsPendingReview());
         assertFalse(task.isMaintenanceCountReflected());
         assertEquals(TaskState.ASSIGNED, task.state());
 
         report(second, ASSIGNED_AT.plusMinutes(10));
 
         assertEquals(TaskState.PENDING_REVIEW, task.state());
+        assertTrue(task.allItemsPendingReview());
         assertEquals(5, facility.getMaintenanceCount());
         assertTrue(task.isMaintenanceCountReflected());
 
-        task.recordItemChange(second, TaskState.IN_PROGRESS, TaskState.PENDING_REVIEW,
-                "중복 알림", ASSIGNED_AT.plusMinutes(20));
+        task.markMaintenanceCountReflected();
         assertEquals(5, facility.getMaintenanceCount());
     }
 
