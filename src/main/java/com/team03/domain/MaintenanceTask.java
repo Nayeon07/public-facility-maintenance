@@ -15,6 +15,7 @@ public final class MaintenanceTask {
     private final InspectionResult origin;
     private final List<WorkItem> items = new ArrayList<>();
     private final List<TaskHistory> histories = new ArrayList<>();
+    private TaskState state = TaskState.CREATED;
     private ReviewResult review;
     private boolean maintenanceCountReflected;
 
@@ -62,8 +63,8 @@ public final class MaintenanceTask {
     }
 
     public synchronized TaskState state() {
-        return items.stream().map(WorkItem::state)
-                .min(Comparator.naturalOrder()).orElse(TaskState.CREATED);
+        refreshState();
+        return state;
     }
 
     public synchronized WorkItem getItem(int itemNo) {
@@ -113,6 +114,7 @@ public final class MaintenanceTask {
                 item.evaluateRisk(age, count, criteria, now);
             }
         }
+        refreshState();
     }
 
     public synchronized List<WorkItem> getPendingItems() {
@@ -145,8 +147,10 @@ public final class MaintenanceTask {
         refreshState();
     }
 
-    //모든 세부 작업의 완료 보고가 끝난 순간 시설의 유지보수 횟수를 한 번만 반영
+    //세부 작업 중 가장 뒤처진 상태를 작업 상태로 반영하고, 모든 완료 보고가 끝나면 누적 횟수를 한 번만 증가
     private void refreshState() {
+        state = items.stream().map(WorkItem::state)
+                .min(Comparator.naturalOrder()).orElse(TaskState.CREATED);
         boolean allPendingReview = !items.isEmpty()
                 && items.stream().allMatch(item -> item.state() == TaskState.PENDING_REVIEW);
         if (allPendingReview && !maintenanceCountReflected) {
@@ -167,5 +171,6 @@ public final class MaintenanceTask {
             item.complete();
         }
         review = confirmed;
+        refreshState();
     }
 }
