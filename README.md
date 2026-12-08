@@ -79,6 +79,8 @@ curl http://localhost:8080/actuator/health
 
 실행 JAR는 `build/libs/public-facility-maintenance-1.0-SNAPSHOT.jar`에 생성됩니다.
 
+팀 테스트용 엔드포인트, 초기 데이터와 전체 호출 순서는 [API 테스트 가이드](docs/API_TEST_GUIDE.md)를 참고합니다.
+
 ### EC2 배포
 
 필요한 경우 Docker 없이 실행 JAR를 EC2로 전송하여 실행합니다. EC2에는 Java 17이 필요하며,
