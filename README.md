@@ -34,10 +34,11 @@
 
 - Java 17
 - Gradle 8.5
+- Spring Boot 3.5.16
 - JUnit 5
 - IntelliJ IDEA
 
-현재는 핵심 도메인 규칙과 설계를 검증하기 위해 순수 Java로 구현합니다. 서버 또는 REST API가 필요한 경우 기존 도메인 코드를 유지하면서 Spring Boot 계층을 추가할 수 있습니다.
+핵심 도메인 모델은 Spring에 의존하지 않는 순수 Java로 유지하고, Spring Boot REST 계층에서 HTTP 요청과 응답을 처리합니다. 데이터는 별도 DB 없이 메모리에 저장합니다.
 
 ## 패키지 구성
 
@@ -47,8 +48,7 @@ com.team03
 ├─ inspection      # UC03 시설 점검 등록
 ├─ assignment      # UC04 위험도 평가 및 배정
 ├─ maintenance     # UC05 유지보수 처리
-├─ infrastructure  # 저장소 구현 등 외부 기술 코드
-└─ presentation    # 콘솔 또는 향후 API 진입점
+└─ presentation    # Spring Boot 설정, REST API와 요청·응답 DTO
 ```
 
 구현 과정에서 통합 DCD에 정의된 클래스 이름, 메서드와 매개변수를 공통 계약으로 사용합니다.
@@ -59,12 +59,58 @@ Windows:
 
 ```powershell
 .\gradlew.bat clean test
-.\gradlew.bat run
+.\gradlew.bat performanceTest bootJar
+.\gradlew.bat bootRun
 ```
 
 macOS 또는 Linux:
 
 ```shell
 ./gradlew clean test
-./gradlew run
+./gradlew performanceTest bootJar
+./gradlew bootRun
 ```
+
+서버 기본 포트는 `8080`이며 `SERVER_PORT` 환경변수로 변경할 수 있습니다.
+
+```shell
+curl http://localhost:8080/actuator/health
+```
+
+실행 JAR는 `build/libs/public-facility-maintenance-1.0-SNAPSHOT.jar`에 생성됩니다.
+
+팀 테스트용 엔드포인트, 초기 데이터와 전체 호출 순서는 [API 테스트 가이드](docs/API_TEST_GUIDE.md)를 참고합니다.
+
+### EC2 배포
+
+필요한 경우 Docker 없이 실행 JAR를 EC2로 전송하여 실행합니다. EC2에는 Java 17이 필요하며,
+보안 그룹에서 사용할 API 포트만 허용합니다.
+
+```shell
+scp build/libs/public-facility-maintenance-1.0-SNAPSHOT.jar ubuntu@<EC2_IP>:/home/ubuntu/app.jar
+ssh ubuntu@<EC2_IP> "java -jar /home/ubuntu/app.jar"
+curl http://<EC2_IP>:8080/actuator/health
+```
+
+현재 데이터는 메모리에 저장되므로 서버를 재시작하면 시연용 초기 데이터로 돌아갑니다.
+
+## 검증
+
+- `test`: 단위·통합·동시성 테스트를 실행합니다.
+- `performanceTest`: 순수 Java 도메인 계층의 대량 처리 기준 성능을 별도로 측정합니다.
+
+Windows:
+
+```powershell
+.\gradlew.bat performanceTest
+```
+
+macOS 또는 Linux:
+
+```shell
+./gradlew performanceTest
+```
+
+성능 테스트는 신고 1,000건의 위험도 산정·정렬과 유지보수 작업 500건의 배정·완료 보고를 측정합니다.
+출력되는 처리 시간과 처리량은 네트워크와 데이터베이스가 없는 현재 도메인 계층의 회귀 기준이며,
+향후 서버를 도입하면 API 응답 시간과 동시 사용자 부하를 별도로 검증해야 합니다.
