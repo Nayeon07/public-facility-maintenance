@@ -4,14 +4,14 @@
 
 ## 1. 테스트 준비
 
-서버를 실행한 뒤 테스트할 주소를 지정합니다.
+서버를 실행한 뒤 테스트할 주소를 지정합니다. 현재 배포된 EC2 API 주소는 `http://52.78.64.146:8080`입니다.
 
 ```bash
-# 로컬 서버
-export BASE_URL="http://localhost:8080"
+# EC2 서버
+export BASE_URL="http://52.78.64.146:8080"
 
-# EC2 서버를 테스트하는 경우 위 줄 대신 사용
-# export BASE_URL="http://<EC2_PUBLIC_IP>:8080"
+# 로컬 서버를 테스트하는 경우 위 줄 대신 사용
+# export BASE_URL="http://localhost:8080"
 
 curl "$BASE_URL/actuator/health"
 ```
