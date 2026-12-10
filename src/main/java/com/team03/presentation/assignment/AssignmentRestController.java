@@ -2,6 +2,7 @@ package com.team03.presentation.assignment;
 
 import com.team03.assignment.AssignController;
 import com.team03.domain.TaskState;
+import com.team03.presentation.common.dto.TaskRecordResponse;
 import com.team03.presentation.assignment.dto.AssignmentItemResponse;
 import com.team03.presentation.assignment.dto.AssignmentRequest;
 import com.team03.presentation.assignment.dto.AssignmentResponse;
@@ -30,6 +31,13 @@ public class AssignmentRestController {
     public List<AssignmentItemResponse> showPendingItems() {
         return assignment.showPendingItems().stream()
                 .map(item -> AssignmentItemResponse.from(item.getDetail()))
+                .toList();
+    }
+
+    @GetMapping("/records")
+    public List<TaskRecordResponse> showTaskRecords() {
+        return assignment.showTaskRecords().stream()
+                .map(TaskRecordResponse::from)
                 .toList();
     }
 

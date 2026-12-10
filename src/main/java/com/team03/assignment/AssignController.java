@@ -4,6 +4,7 @@ import com.team03.domain.Assigner;
 import com.team03.domain.Department;
 import com.team03.domain.ItemView;
 import com.team03.domain.MaintenanceWorker;
+import com.team03.domain.MaintenanceTask;
 import com.team03.domain.RiskCriteria;
 import com.team03.domain.TaskLedger;
 import com.team03.domain.WorkItem;
@@ -60,6 +61,11 @@ public final class AssignController implements RiskEvaluation {
 
     public List<WorkItem> showPendingItems() {
         return ledger.getPendingItems();
+    }
+
+    /** 배정자가 조회하는 전체 유지보수 작업 기록. */
+    public List<MaintenanceTask> showTaskRecords() {
+        return ledger.allTasks();
     }
 
     public ItemView selectItem(String workItemId) {

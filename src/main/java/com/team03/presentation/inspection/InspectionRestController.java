@@ -1,6 +1,7 @@
 package com.team03.presentation.inspection;
 
 import com.team03.inspection.InspectionController;
+import com.team03.presentation.common.dto.TaskRecordResponse;
 import com.team03.presentation.inspection.dto.InspectionResultResponse;
 import com.team03.presentation.inspection.dto.IssueReportRequest;
 import com.team03.presentation.inspection.dto.NormalInspectionRequest;
@@ -47,6 +48,13 @@ public class InspectionRestController {
     List<PendingReviewResponse> listPendingReviews() {
         return inspection.listPendingReviews().stream()
                 .map(PendingReviewResponse::from)
+                .toList();
+    }
+
+    @GetMapping("/maintenance-records")
+    List<TaskRecordResponse> listMaintenanceRecords() {
+        return inspection.listMaintenanceRecords().stream()
+                .map(TaskRecordResponse::from)
                 .toList();
     }
 

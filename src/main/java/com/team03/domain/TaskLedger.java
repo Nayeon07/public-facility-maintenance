@@ -172,6 +172,29 @@ public final class TaskLedger {
                 .toList();
     }
 
+    /** 배정자가 조회하는 전체 유지보수 작업 기록. */
+    public synchronized List<MaintenanceTask> allTasks() {
+        return List.copyOf(tasks.values());
+    }
+
+    /** 시설 관리자가 자신이 관리·점검한 시설에 대해 조회하는 유지보수 작업 기록. */
+    public synchronized List<MaintenanceTask> tasksForManager(String managerId) {
+        String id = Values.text(managerId, "managerId");
+        return tasks.values().stream()
+                .filter(task -> task.origin().manager().managerId().equals(id))
+                .toList();
+    }
+
+    /** 유지보수 담당자가 현재 또는 과거에 한 번이라도 배정받은 작업 기록. */
+    public synchronized List<MaintenanceTask> tasksForWorker(String workerId) {
+        String id = Values.text(workerId, "workerId");
+        return tasks.values().stream()
+                .filter(task -> task.items().stream()
+                        .flatMap(item -> item.getAssignments().stream())
+                        .anyMatch(assignment -> assignment.getWorker().workerId().equals(id)))
+                .toList();
+    }
+
     /** 유지보수 담당자가 현재 처리할 수 있는 활성 배정의 세부 작업 목록. */
     public synchronized List<WorkItem> activeItemsForWorker(String workerId) {
         String id = Values.text(workerId, "workerId");
