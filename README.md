@@ -77,6 +77,20 @@ macOS 또는 Linux:
 curl http://localhost:8080/actuator/health
 ```
 
+### 웹 시연 화면
+
+별도 프론트엔드 빌드 없이 다음 주소에서 전체 업무 흐름을 시연할 수 있습니다.
+
+- 로컬 실행: `http://localhost:8080/`
+- EC2 배포 서버: `http://52.78.64.146:8080/`
+
+- 시설 관리자: 정상 점검 또는 보수 필요 문제 등록
+- 배정자: 위험도 확인, 부서 지정, 후보 추천 및 담당자 배정
+- 유지보수 담당자: 배정 수락·반려, 작업 시작, 완료 보고
+- 시설 관리자: 처리 결과 PASS / Non-Pass 검토
+
+웹 화면은 Spring Boot 정적 리소스로 제공되며 기존 REST API를 그대로 사용합니다.
+
 실행 JAR는 `build/libs/public-facility-maintenance-1.0-SNAPSHOT.jar`에 생성됩니다.
 
 팀 테스트용 엔드포인트, 초기 데이터와 전체 호출 순서는 [API 테스트 가이드](docs/API_TEST_GUIDE.md)를 참고합니다.

@@ -32,6 +32,11 @@ public final class MaintenanceController {
         return ledger.activeItemsForWorker(workerId);
     }
 
+    /** 담당자가 현재 또는 과거에 배정받은 전체 작업 기록 조회. */
+    public List<MaintenanceTask> showTaskRecords(String workerId) {
+        return ledger.tasksForWorker(workerId);
+    }
+
     //배정 ID로 자신의 배정을 수락 (세부 작업 상태는 ASSIGNED 유지)
     public void acceptAssignment(String assignmentId, String workerId) {
         WorkItem item = ledger.findWorkItemByAssignment(assignmentId);

@@ -4,6 +4,7 @@ import com.team03.domain.Assignment;
 import com.team03.domain.TaskState;
 import com.team03.domain.WorkItem;
 import com.team03.maintenance.MaintenanceController;
+import com.team03.presentation.common.dto.TaskRecordResponse;
 import com.team03.presentation.maintenance.dto.MaintenanceActionResponse;
 import com.team03.presentation.maintenance.dto.RejectionRequest;
 import com.team03.presentation.maintenance.dto.WorkReportRequest;
@@ -31,6 +32,13 @@ public class MaintenanceRestController {
     public List<WorkerItemsResponse> showAssignedItems(@PathVariable String workerId) {
         return maintenance.showAssignedItems(workerId).stream()
                 .map(item -> WorkerItemsResponse.from(item, workerId))
+                .toList();
+    }
+
+    @GetMapping("/workers/{workerId}/records")
+    public List<TaskRecordResponse> showTaskRecords(@PathVariable String workerId) {
+        return maintenance.showTaskRecords(workerId).stream()
+                .map(TaskRecordResponse::from)
                 .toList();
     }
 
