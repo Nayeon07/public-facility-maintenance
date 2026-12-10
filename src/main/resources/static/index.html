@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="공공시설 점검·유지보수 관리 시스템 시연 화면">
+    <title>공공시설 유지보수 관리</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M4 21V7l8-4 8 4v14"></path>
+                    <path d="M8 10h2M14 10h2M8 14h2M14 14h2M9 21v-4h6v4M2 21h20"></path>
+                </svg>
+            </span>
+            <div>
+                <strong>공공시설 관리</strong>
+                <span>점검 · 배정 · 유지보수</span>
+            </div>
+        </div>
+
+        <nav class="role-nav" aria-label="사용자 역할 선택">
+            <button class="nav-item active" type="button" data-view="facility-manager">
+                <span class="step-number">01</span>
+                <span><strong>시설 관리자</strong><small>점검 등록 · 결과 검토</small></span>
+            </button>
+            <button class="nav-item" type="button" data-view="assignment">
+                <span class="step-number">02</span>
+                <span><strong>배정자</strong><small>위험도 확인 · 담당자 배정</small></span>
+            </button>
+            <button class="nav-item" type="button" data-view="maintenance">
+                <span class="step-number">03</span>
+                <span><strong>유지보수 담당자</strong><small>배정 확인 · 작업 처리</small></span>
+            </button>
+        </nav>
+
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">PUBLIC FACILITY MAINTENANCE</p>
+                <h1 id="active-view-title">시설 관리자 화면</h1>
+            </div>
+            <button id="refresh-all" class="secondary-button" type="button">전체 현황 새로고침</button>
+        </header>
+
+        <section class="metrics" aria-label="업무 현황">
+            <article class="metric-card">
+                <span>배정 대기</span>
+                <strong id="pending-count">-</strong>
+                <small>위험도 평가 완료 세부 작업</small>
+            </article>
+            <article class="metric-card">
+                <span>담당자 활성 작업</span>
+                <strong id="active-count">-</strong>
+                <small>현재 선택 담당자 기준</small>
+            </article>
+            <article class="metric-card accent">
+                <span>검토 대기</span>
+                <strong id="review-count">-</strong>
+                <small>완료 보고된 유지보수 작업</small>
+            </article>
+        </section>
+
+        <section id="panel-facility-manager" class="view-panel active" data-panel="facility-manager">
+            <div class="role-screen-heading">
+                <span class="role-label">시설 관리자</span>
+                <h2>시설 점검 및 유지보수 결과 관리</h2>
+                <p>시설의 점검 결과를 등록하고, 완료된 유지보수 작업의 처리 결과를 검토합니다.</p>
+            </div>
+
+            <div class="role-section">
+            <div class="section-heading">
+                <div>
+                    <h2>시설 점검 결과 등록</h2>
+                    <p>현장에서 발견한 문제를 등록하면 유지보수 작업과 위험도 평가가 자동으로 생성됩니다.</p>
+                </div>
+            </div>
+
+            <div class="content-grid two-column">
+                <article class="panel-card">
+                    <div class="card-heading">
+                        <div>
+                            <h3>보수 필요 문제 신고</h3>
+                            <p>문제 한 건을 세부 작업 한 건으로 등록합니다.</p>
+                        </div>
+                        <span class="badge primary">작업 생성</span>
+                    </div>
+                    <form id="issue-form" class="form-grid">
+                        <label>
+                            대상 시설
+                            <select id="issue-facility" required>
+                                <option value="F-001">F-001 · 중앙공원 놀이터</option>
+                                <option value="F-002">F-002 · 시청 앞 가로등</option>
+                            </select>
+                        </label>
+                        <label>
+                            손상 정도
+                            <select id="issue-severity" required>
+                                <option value="MINOR">경미</option>
+                                <option value="MODERATE" selected>보통</option>
+                                <option value="SEVERE">심각</option>
+                            </select>
+                        </label>
+                        <label class="full-width">
+                            발견 부분
+                            <input id="issue-part" type="text" value="그네 연결부" required>
+                        </label>
+                        <label class="full-width">
+                            관찰한 문제
+                            <textarea id="issue-observation" rows="3" required>고정 볼트가 풀려 흔들림</textarea>
+                        </label>
+                        <label class="full-width">
+                            보수 필요 내용
+                            <textarea id="issue-repair" rows="3" required>볼트 조임 및 손상 부품 교체</textarea>
+                        </label>
+                        <button class="primary-button full-width" type="submit">문제 신고 및 작업 생성</button>
+                    </form>
+                    <div id="issue-result" class="result-box hidden" aria-live="polite"></div>
+                </article>
+
+                <article class="panel-card compact-card">
+                    <div class="card-heading">
+                        <div>
+                            <h3>정상 점검 기록</h3>
+                            <p>이상 없는 점검은 작업을 생성하지 않습니다.</p>
+                        </div>
+                        <span class="badge neutral">기록만 저장</span>
+                    </div>
+                    <form id="normal-form" class="stack-form">
+                        <label>
+                            대상 시설
+                            <select id="normal-facility" required>
+                                <option value="F-001">F-001 · 중앙공원 놀이터</option>
+                                <option value="F-002" selected>F-002 · 시청 앞 가로등</option>
+                            </select>
+                        </label>
+                        <button class="secondary-button" type="submit">정상 결과 저장</button>
+                    </form>
+                    <div class="flow-note">
+                        <strong>업무 흐름</strong>
+                        <ol>
+                            <li>점검 결과 등록</li>
+                            <li>세부 작업별 위험도 산정</li>
+                            <li>부서와 담당자 배정</li>
+                            <li>처리 완료 후 결과 검토</li>
+                        </ol>
+                    </div>
+                </article>
+            </div>
+            </div>
+
+            <div class="role-section">
+                <div class="section-heading action-heading">
+                    <div>
+                        <h2>유지보수 결과 검토</h2>
+                        <p>처리 내용과 원래 신고 내용을 비교하여 PASS 또는 Non-Pass로 판정합니다.</p>
+                    </div>
+                    <button id="load-reviews" class="secondary-button" type="button">검토 대기 새로고침</button>
+                </div>
+
+                <div class="content-grid review-grid">
+                    <article class="panel-card list-card">
+                        <div class="card-heading">
+                            <div>
+                                <h3>검토 대기 작업</h3>
+                                <p>모든 세부 작업이 완료 보고된 작업입니다.</p>
+                            </div>
+                        </div>
+                        <div id="review-list" class="item-list empty-state">목록을 불러오는 중입니다.</div>
+                    </article>
+                    <article class="panel-card detail-card">
+                        <div class="card-heading">
+                            <div>
+                                <h3>검토 상세</h3>
+                                <p>검토할 작업을 선택해 주세요.</p>
+                            </div>
+                        </div>
+                        <form id="review-form">
+                            <div id="review-detail" class="empty-state bordered">선택된 작업이 없습니다.</div>
+                            <button id="submit-review" class="primary-button full-width hidden" type="submit">검토 결과 확정</button>
+                        </form>
+                    </article>
+                </div>
+            </div>
+
+            <div class="role-section">
+                <div class="section-heading action-heading">
+                    <div>
+                        <h2>담당 시설 유지보수 기록</h2>
+                        <p>현재 시설 관리자가 점검한 시설에서 생성된 작업과 처리 이력을 조회합니다.</p>
+                    </div>
+                    <button id="load-manager-records" class="secondary-button" type="button">기록 새로고침</button>
+                </div>
+                <div id="manager-records" class="record-list empty-state">기록을 불러오는 중입니다.</div>
+            </div>
+        </section>
+
+        <section id="panel-assignment" class="view-panel" data-panel="assignment">
+            <div class="section-heading action-heading">
+                <div>
+                    <span class="role-label">배정자</span>
+                    <h2>위험도 확인 및 담당자 배정</h2>
+                    <p>우선순위에 따라 작업을 확인하고, 관련 부서의 추천 후보를 배정합니다.</p>
+                </div>
+                <button id="load-pending" class="secondary-button" type="button">배정 대기 새로고침</button>
+            </div>
+
+            <div class="content-grid assignment-grid">
+                <article class="panel-card list-card">
+                    <div class="card-heading">
+                        <div>
+                            <h3>배정 대기 목록</h3>
+                            <p>등급·위험도·생성 순으로 정렬됩니다.</p>
+                        </div>
+                    </div>
+                    <div id="pending-list" class="item-list empty-state">목록을 불러오는 중입니다.</div>
+                </article>
+
+                <article class="panel-card detail-card">
+                    <div class="card-heading">
+                        <div>
+                            <h3>배정 상세</h3>
+                            <p>목록에서 세부 작업을 선택해 주세요.</p>
+                        </div>
+                    </div>
+                    <div id="assignment-detail" class="empty-state bordered">선택된 세부 작업이 없습니다.</div>
+                    <div id="department-actions" class="action-block hidden">
+                        <label>
+                            담당 부서
+                            <select id="department-select"></select>
+                        </label>
+                        <button id="recommend-candidates" class="primary-button" type="button">후보 추천</button>
+                    </div>
+                    <div id="candidate-list" class="candidate-list"></div>
+                </article>
+            </div>
+
+            <div class="role-section">
+                <div class="section-heading action-heading">
+                    <div>
+                        <h2>전체 작업 기록</h2>
+                        <p>시설과 담당자에 관계없이 등록된 모든 유지보수 작업을 조회합니다.</p>
+                    </div>
+                    <button id="load-assignment-records" class="secondary-button" type="button">전체 기록 새로고침</button>
+                </div>
+                <div id="assignment-records" class="record-list empty-state">기록을 불러오는 중입니다.</div>
+            </div>
+        </section>
+
+        <section id="panel-maintenance" class="view-panel" data-panel="maintenance">
+            <div class="section-heading action-heading">
+                <div>
+                    <span class="role-label">유지보수 담당자</span>
+                    <h2>배정 작업 처리</h2>
+                    <p>배정 수락, 작업 시작, 처리 내용 보고를 순서대로 수행합니다.</p>
+                </div>
+                <div class="inline-control">
+                    <select id="worker-select" aria-label="유지보수 담당자">
+                        <option value="W-001">W-001 · 전기 담당자 1</option>
+                        <option value="W-002">W-002 · 전기 담당자 2</option>
+                        <option value="W-003" selected>W-003 · 기구 담당자 1</option>
+                        <option value="W-004">W-004 · 기구 담당자 2</option>
+                    </select>
+                    <button id="load-worker-items" class="secondary-button" type="button">내 작업 조회</button>
+                </div>
+            </div>
+
+            <div id="worker-items" class="work-card-list empty-state">담당자를 선택하고 작업을 조회해 주세요.</div>
+
+            <div class="role-section">
+                <div class="section-heading action-heading">
+                    <div>
+                        <h2>내 작업 기록</h2>
+                        <p>현재 선택한 담당자가 과거에 배정받았던 작업까지 함께 조회합니다.</p>
+                    </div>
+                    <button id="load-worker-records" class="secondary-button" type="button">내 기록 새로고침</button>
+                </div>
+                <div id="worker-records" class="record-list empty-state">담당자를 선택하고 기록을 조회해 주세요.</div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
