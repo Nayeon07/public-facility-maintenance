@@ -2,6 +2,10 @@ spring:
   application:
     name: public-facility-maintenance
 
+app:
+  demo-data:
+    enabled: ${DEMO_DATA_ENABLED:true}
+
 server:
   port: ${SERVER_PORT:8080}
 
