@@ -124,9 +124,10 @@ public final class MaintenanceTask {
         Facility facility = origin.facility();
         int age = facility.getAge(now.toLocalDate());
         int count = facility.getMaintenanceCount();
+        int users = facility.dailyUsers();
         for (WorkItem item : items) {
             if (item.state() == TaskState.CREATED) {
-                item.evaluateRisk(age, count, criteria, now);
+                item.evaluateRisk(age, count, users, criteria, now);
             }
         }
         refreshState();

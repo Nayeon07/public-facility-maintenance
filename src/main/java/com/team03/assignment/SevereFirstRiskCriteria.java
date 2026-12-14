@@ -17,8 +17,8 @@ public final class SevereFirstRiskCriteria implements RiskCriteria {
     }
 
     @Override
-    public Result evaluate(Severity severity, int age, int count) {
-        Result result = base.evaluate(severity, age, count);
+    public Result evaluate(Severity severity, int age, int count, int dailyUsers) {
+        Result result = base.evaluate(severity, age, count, dailyUsers);
         if (severity == Severity.SEVERE) {
             return new Result(result.points(), result.score(), 1);
         }

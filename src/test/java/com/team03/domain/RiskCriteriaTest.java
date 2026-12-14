@@ -64,6 +64,23 @@ class RiskCriteriaTest {
         assertEquals(grade, criteria.decideGrade(score));
     }
 
+    @ParameterizedTest(name = "일일 이용자 {0}명 → {1}점")
+    @CsvSource({"0,20", "99,20", "100,40", "299,40", "300,60", "599,60", "600,80", "999,80", "1000,100"})
+    void usersPoints(int users, int expected) {
+        assertEquals(expected, criteria.toPoints(Severity.MINOR, 0, 0, users).users());
+    }
+
+    @Test
+    @DisplayName("기본 가중치는 이용자 수를 반영하지 않고, 가중치를 주면 반영한다")
+    void usersWeight() {
+        assertEquals(80, criteria.evaluate(Severity.SEVERE, 12, 2, 5000).score());
+        // 40/30/20/10: 100×0.4 + 60×0.3 + 60×0.2 + 100×0.1 = 40 + 18 + 12 + 10 = 80
+        WeightedRiskCriteria withUsers = new WeightedRiskCriteria(40, 30, 20, 10);
+        assertEquals(80, withUsers.evaluate(Severity.SEVERE, 12, 2, 5000).score());
+        // 이용자가 적으면 낮아진다: 40 + 18 + 12 + 2 = 72
+        assertEquals(72, withUsers.evaluate(Severity.SEVERE, 12, 2, 10).score());
+    }
+
     @Test
     void weightsMustAddUpTo100() {
         assertThrows(IllegalArgumentException.class, () -> new WeightedRiskCriteria(50, 30, 30));

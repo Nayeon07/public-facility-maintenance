@@ -18,8 +18,8 @@ public class DemoDataConfig {
     DemoData demoData() {
         FacilityManager manager = new FacilityManager("M-001", "시설 관리자");
         List<Facility> facilities = List.of(
-                new Facility("F-001", "중앙공원 놀이터", LocalDate.of(2016, 1, 1), 2),
-                new Facility("F-002", "시청 앞 가로등", LocalDate.of(2021, 3, 15), 0));
+                new Facility("F-001", "중앙공원 놀이터", LocalDate.of(2016, 1, 1), 2, 800),
+                new Facility("F-002", "시청 앞 가로등", LocalDate.of(2021, 3, 15), 0, 150));
 
         MaintenanceWorker electrician1 =
                 new MaintenanceWorker("W-001", "전기 담당자 1", DayOfWeek.SUNDAY);

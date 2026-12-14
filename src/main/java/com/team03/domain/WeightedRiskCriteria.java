@@ -14,18 +14,25 @@ public final class WeightedRiskCriteria implements RiskCriteria {
     private final int inspectionWeight;
     private final int ageWeight;
     private final int countWeight;
+    private final int usersWeight;
 
     /** 가중치는 퍼센트. 세 값의 합이 100이어야 한다. */
     public WeightedRiskCriteria(int inspectionWeight, int ageWeight, int countWeight) {
-        if (inspectionWeight < 0 || ageWeight < 0 || countWeight < 0) {
+        this(inspectionWeight, ageWeight, countWeight, 0);
+    }
+
+    /** 일일 이용자 수 가중치까지 받는다. 네 값의 합이 100이어야 한다. */
+    public WeightedRiskCriteria(int inspectionWeight, int ageWeight, int countWeight, int usersWeight) {
+        if (inspectionWeight < 0 || ageWeight < 0 || countWeight < 0 || usersWeight < 0) {
             throw new IllegalArgumentException("weights must not be negative");
         }
-        if (inspectionWeight + ageWeight + countWeight != 100) {
+        if (inspectionWeight + ageWeight + countWeight + usersWeight != 100) {
             throw new IllegalArgumentException("weights must add up to 100");
         }
         this.inspectionWeight = inspectionWeight;
         this.ageWeight = ageWeight;
         this.countWeight = countWeight;
+        this.usersWeight = usersWeight;
     }
 
     /** 명세 3.2의 기본값 0.5 / 0.3 / 0.2. */
@@ -34,8 +41,8 @@ public final class WeightedRiskCriteria implements RiskCriteria {
     }
 
     @Override
-    public Result evaluate(Severity severity, int age, int count) {
-        Points points = toPoints(severity, age, count);
+    public Result evaluate(Severity severity, int age, int count, int dailyUsers) {
+        Points points = toPoints(severity, age, count, dailyUsers);
         int score = weightedSum(points);
         return new Result(points, score, decideGrade(score));
     }
@@ -45,14 +52,24 @@ public final class WeightedRiskCriteria implements RiskCriteria {
         if (age < 0 || count < 0) {
             throw new IllegalArgumentException("age and count must not be negative");
         }
-        return new Points(inspectionPoints(severity), agePoints(age), countPoints(count));
+        return toPoints(severity, age, count, 0);
+    }
+
+    public Points toPoints(Severity severity, int age, int count, int dailyUsers) {
+        Objects.requireNonNull(severity, "severity");
+        if (age < 0 || count < 0 || dailyUsers < 0) {
+            throw new IllegalArgumentException("age, count and dailyUsers must not be negative");
+        }
+        return new Points(inspectionPoints(severity), agePoints(age), countPoints(count),
+                usersPoints(dailyUsers));
     }
 
     /** 가중합을 정수로 반올림한다. 기본 가중치에서는 항상 나누어떨어진다. */
     public int weightedSum(Points points) {
         int sum = inspectionWeight * points.inspection()
                 + ageWeight * points.age()
-                + countWeight * points.count();
+                + countWeight * points.count()
+                + usersWeight * points.users();
         return (sum + 50) / 100;
     }
 
@@ -80,6 +97,14 @@ public final class WeightedRiskCriteria implements RiskCriteria {
         if (age < 10) return 40;
         if (age < 15) return 60;
         if (age < 20) return 80;
+        return 100;
+    }
+
+    private static int usersPoints(int dailyUsers) {
+        if (dailyUsers < 100) return 20;
+        if (dailyUsers < 300) return 40;
+        if (dailyUsers < 600) return 60;
+        if (dailyUsers < 1000) return 80;
         return 100;
     }
 

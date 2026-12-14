@@ -14,8 +14,15 @@ public final class Facility {
     private final String name;
     private final LocalDate installedAt;
     private int maintenanceCount;
+    private final int dailyUsers;
 
+    /** 이용자 수 정보가 없는 시설: 0명으로 둔다. */
     public Facility(String facilityId, String name, LocalDate installedAt, int maintenanceCount) {
+        this(facilityId, name, installedAt, maintenanceCount, 0);
+    }
+
+    public Facility(String facilityId, String name, LocalDate installedAt, int maintenanceCount,
+                    int dailyUsers) {
         this.facilityId = Values.text(facilityId, "facilityId");
         this.name = Values.text(name, "name");
         this.installedAt = Objects.requireNonNull(installedAt, "installedAt");
@@ -23,11 +30,16 @@ public final class Facility {
             throw new IllegalArgumentException("maintenanceCount must not be negative");
         }
         this.maintenanceCount = maintenanceCount;
+        if (dailyUsers < 0) {
+            throw new IllegalArgumentException("dailyUsers must not be negative");
+        }
+        this.dailyUsers = dailyUsers;
     }
 
     public String facilityId() { return facilityId; }
     public String name() { return name; }
     public LocalDate installedAt() { return installedAt; }
+    public int dailyUsers() { return dailyUsers; }
 
     public InspectionResult recordResult(String resultId, FacilityManager manager,
                                          Verdict verdict, Instant at) {

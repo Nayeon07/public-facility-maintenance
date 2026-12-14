@@ -33,7 +33,7 @@ class WorkItemMaintenanceTest {
         department = new Department("D-1", "전기팀", List.of(worker, otherWorker));
 
         item = new WorkItem("T-1", 1, "조명", "배선 손상", Severity.SEVERE, "배선 교체");
-        item.evaluateRisk(10, 0, RiskCriteria.defaults(), EVALUATED_AT);
+        item.evaluateRisk(10, 0, 0, RiskCriteria.defaults(), EVALUATED_AT);
         item.setDepartment(department);
         assertTrue(item.assign(worker.workerId(), new Assigner("배정자"), ASSIGNED_AT));
         assignment = item.getAssignments().get(0);
@@ -233,7 +233,7 @@ class WorkItemMaintenanceTest {
                         "뒤늦은 반려", REPORTED_AT.plusMinutes(1)));
 
         WorkItem another = new WorkItem("T-2", 1, "벤치", "파손", Severity.MINOR, "교체");
-        another.evaluateRisk(5, 0, RiskCriteria.defaults(), EVALUATED_AT);
+        another.evaluateRisk(5, 0, 0, RiskCriteria.defaults(), EVALUATED_AT);
         another.setDepartment(department);
         assertTrue(another.assign(otherWorker.workerId(), new Assigner("배정자"), ASSIGNED_AT));
         another.rejectAssignment(otherWorker.workerId(), RejectType.DEPARTMENT_MISMATCH,

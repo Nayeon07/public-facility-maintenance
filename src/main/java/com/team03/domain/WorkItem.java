@@ -51,13 +51,14 @@ public final class WorkItem {
      * 손상 정도(내 것) + 시설의 노후도·누적 횟수(작업이 넘겨줌)로 위험도를 산정한다.
      * 작업 생성 상태에서 한 번만 하며, 끝나면 배정 대기가 된다.
      */
-    synchronized void evaluateRisk(int age, int count, RiskCriteria criteria, LocalDateTime now) {
+    synchronized void evaluateRisk(int age, int count, int dailyUsers, RiskCriteria criteria,
+                                   LocalDateTime now) {
         Objects.requireNonNull(criteria, "criteria");
         Objects.requireNonNull(now, "now");
         if (state != TaskState.CREATED) {
             throw new IllegalStateException("Risk is evaluated only for a new item: " + workItemId);
         }
-        RiskCriteria.Result result = criteria.evaluate(severity, age, count);
+        RiskCriteria.Result result = criteria.evaluate(severity, age, count, dailyUsers);
         risk = new RiskAssessment(result.score(), result.grade(), now,
                 result.points().age(), result.points().count());
         changeState(TaskState.WAITING_ASSIGNMENT);
