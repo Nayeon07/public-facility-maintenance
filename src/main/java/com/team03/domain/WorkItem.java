@@ -57,9 +57,9 @@ public final class WorkItem {
         if (state != TaskState.CREATED) {
             throw new IllegalStateException("Risk is evaluated only for a new item: " + workItemId);
         }
-        RiskCriteria.Points points = criteria.toPoints(severity, age, count);
-        int score = criteria.weightedSum(points);
-        risk = new RiskAssessment(score, criteria.decideGrade(score), now, points.age(), points.count());
+        RiskCriteria.Result result = criteria.evaluate(severity, age, count);
+        risk = new RiskAssessment(result.score(), result.grade(), now,
+                result.points().age(), result.points().count());
         changeState(TaskState.WAITING_ASSIGNMENT);
     }
 
