@@ -69,11 +69,16 @@ public final class AssignController implements RiskEvaluation {
     }
 
     public ItemView selectItem(String workItemId) {
+        return selectPendingItem(workItemId).getDetail();
+    }
+
+    /** 배정 상세 응답에서 배정 이력까지 확인할 때 사용하는 배정 대기 세부 작업. */
+    public WorkItem selectPendingItem(String workItemId) {
         WorkItem item = ledger.findWorkItem(workItemId);
         if (!item.isPending()) {
             throw new IllegalStateException("Item is not waiting for assignment: " + workItemId);
         }
-        return item.getDetail();
+        return item;
     }
 
     public List<Department> listDepartments() {

@@ -29,8 +29,9 @@ public class AssignmentRestController {
 
     @GetMapping("/pending-items")
     public List<AssignmentItemResponse> showPendingItems() {
+        var departments = assignment.listDepartments();
         return assignment.showPendingItems().stream()
-                .map(item -> AssignmentItemResponse.from(item.getDetail()))
+                .map(item -> AssignmentItemResponse.from(item, departments))
                 .toList();
     }
 
@@ -43,7 +44,8 @@ public class AssignmentRestController {
 
     @GetMapping("/items/{workItemId}")
     public AssignmentItemResponse selectItem(@PathVariable String workItemId) {
-        return AssignmentItemResponse.from(assignment.selectItem(workItemId));
+        return AssignmentItemResponse.from(
+                assignment.selectPendingItem(workItemId), assignment.listDepartments());
     }
 
     @GetMapping("/departments")

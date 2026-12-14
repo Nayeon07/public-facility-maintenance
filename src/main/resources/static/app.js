@@ -33,6 +33,10 @@ const labels = {
         SATURDAY: "토요일",
         SUNDAY: "일요일",
     },
+    rejectType: {
+        PERSONAL_SCHEDULE: "개인 일정",
+        DEPARTMENT_MISMATCH: "부서 불일치",
+    },
 };
 
 const viewTitles = {
@@ -292,6 +296,11 @@ function selectPendingItem(item, clearCandidates = true) {
         ${detailRow("손상 정도", labels.severity[item.severity] || item.severity)}
         ${detailRow("위험도", `${item.riskScore}점 · 우선순위 ${item.priorityGrade}등급`)}
         ${detailRow("현재 부서", item.departmentName || "미지정")}
+        ${item.lastRejectType === "DEPARTMENT_MISMATCH"
+            ? detailRow("최근 반려 부서", item.lastRejectedDepartmentName || "확인 불가")
+            : ""}
+        ${item.lastRejectType ? detailRow("최근 반려 유형", labels.rejectType[item.lastRejectType] || item.lastRejectType) : ""}
+        ${item.lastRejectReason ? detailRow("최근 반려 사유", item.lastRejectReason) : ""}
     `;
     document.querySelector("#department-actions").classList.remove("hidden");
     if (clearCandidates) document.querySelector("#candidate-list").innerHTML = "";
