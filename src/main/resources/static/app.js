@@ -121,11 +121,18 @@ async function api(path, options = {}) {
     }
 
     if (!response.ok) {
-        const message = body?.message || `요청에 실패했습니다. (${response.status})`;
-        const details = body?.violations
+        const isApplicationError = body
+            && typeof body === "object"
+            && Object.prototype.hasOwnProperty.call(body, "violations");
+        const message = isApplicationError && body.message
+            ? body.message
+            : "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        const details = isApplicationError && body.violations
             ? Object.values(body.violations).join(", ")
             : "";
-        throw new Error(details ? `${message}: ${details}` : message);
+        const error = new Error(details ? `${message}: ${details}` : message);
+        error.isUserMessage = true;
+        throw error;
     }
     return body;
 }
@@ -221,8 +228,13 @@ async function loadPendingItems(event) {
 
             if (state.workItemId) {
                 const current = items.find((item) => item.workItemId === state.workItemId);
-                if (current) selectPendingItem(current, false);
+                if (current) {
+                    selectPendingItem(current, false);
+                } else {
+                    clearPendingItemView();
+                }
             }
+            if (!items.length) clearPendingItemView();
         } catch (error) {
             document.querySelector("#pending-list").innerHTML = emptyMessage("배정 대기 목록을 불러오지 못했습니다.");
             showError(error);
@@ -290,6 +302,15 @@ function selectPendingItem(item, clearCandidates = true) {
     }
 }
 
+function clearPendingItemView() {
+    state.selectedPendingItem = null;
+    const detail = document.querySelector("#assignment-detail");
+    detail.className = "empty-state bordered";
+    detail.textContent = "선택된 세부 작업이 없습니다.";
+    document.querySelector("#department-actions").classList.add("hidden");
+    document.querySelector("#candidate-list").innerHTML = "";
+}
+
 async function loadDepartments() {
     try {
         state.departments = await api("/api/assignments/departments");
@@ -316,6 +337,14 @@ async function recommendCandidates(event) {
                 method: "POST",
                 body: JSON.stringify({ departmentId }),
             });
+            const department = state.departments.find((item) => item.departmentId === departmentId);
+            if (state.selectedPendingItem && department) {
+                state.selectedPendingItem = {
+                    ...state.selectedPendingItem,
+                    departmentName: department.name,
+                };
+                selectPendingItem(state.selectedPendingItem, false);
+            }
             renderCandidates(candidates);
             if (!candidates.length) {
                 showToast("현재 조건에 맞는 담당자가 없습니다.", true);
@@ -867,7 +896,10 @@ function showToast(message, isError = false) {
 
 function showError(error) {
     console.error(error);
-    showToast(error.message || "요청 처리 중 오류가 발생했습니다.", true);
+    const message = error?.isUserMessage
+        ? error.message
+        : "서버와 통신하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    showToast(message, true);
 }
 
 function valueOf(selector) {
