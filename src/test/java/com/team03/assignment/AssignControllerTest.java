@@ -209,7 +209,7 @@ class AssignControllerTest {
     }
 
     @Test
-    @DisplayName("잘못된 요청은 예외: 부서 전 배정, 부서 밖 담당자, 없는 부서, 이미 배정된 항목, 부서 바꾸기")
+    @DisplayName("최초 배정 전에는 부서를 바꿀 수 있고 잘못된 배정 요청은 거부한다")
     void badRequestsThrow() {
         String taskId = report("F-OLD", "R-1", issue("조명", Severity.MINOR));
         String itemId = taskId + "-1";
@@ -218,10 +218,10 @@ class AssignControllerTest {
         assertThrows(IllegalArgumentException.class, () -> assign.chooseDepartment(itemId, "D-NONE"));
 
         assign.chooseDepartment(itemId, "D-ELEC");
-        assertThrows(IllegalStateException.class, () -> assign.chooseDepartment(itemId, "D-PAINT"));
-        assertThrows(IllegalArgumentException.class, () -> assign.assignItem(itemId, "W-CHOI"));
+        assertEquals(List.of(choi), assign.chooseDepartment(itemId, "D-PAINT"));
+        assertThrows(IllegalArgumentException.class, () -> assign.assignItem(itemId, "W-KIM"));
 
-        assertTrue(assign.assignItem(itemId, "W-KIM"));
+        assertTrue(assign.assignItem(itemId, "W-CHOI"));
         assertThrows(IllegalStateException.class, () -> assign.selectItem(itemId));
         assertThrows(IllegalStateException.class, () -> assign.assignItem(itemId, "W-PARK"));
     }

@@ -186,6 +186,11 @@ class WorkItemMaintenanceTest {
         item.rejectAssignment(worker.workerId(), RejectType.PERSONAL_SCHEDULE,
                 "개인 일정", ACCEPTED_AT);
 
+        MaintenanceWorker painter =
+                new MaintenanceWorker("W-3", "박도장", DayOfWeek.MONDAY);
+        Department paint = new Department("D-2", "도장팀", List.of(painter));
+        assertThrows(IllegalStateException.class, () -> item.setDepartment(paint));
+
         assertTrue(item.assign(otherWorker.workerId(), new Assigner("배정자"), STARTED_AT));
         assertEquals(TaskState.ASSIGNED, item.state());
         assertEquals(otherWorker, item.getAssignments().get(1).getWorker());
