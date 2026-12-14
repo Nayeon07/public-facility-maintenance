@@ -177,7 +177,7 @@ public final class TaskLedger {
         return List.copyOf(tasks.values());
     }
 
-    /** 시설 관리자가 자신이 관리·점검한 시설에 대해 조회하는 유지보수 작업 기록. */
+    /** 해당 시설 관리자가 등록한 점검 결과를 근거로 생성된 유지보수 작업 기록. */
     public synchronized List<MaintenanceTask> tasksForManager(String managerId) {
         String id = Values.text(managerId, "managerId");
         return tasks.values().stream()

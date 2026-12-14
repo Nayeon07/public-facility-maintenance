@@ -58,7 +58,7 @@ public final class InspectionController {
         return reviews.listPendingReviews();
     }
 
-    /** 현재 시설 관리자가 관리·점검한 시설의 유지보수 작업 기록. */
+    /** 현재 시설 관리자가 등록한 점검 결과를 근거로 생성된 유지보수 작업 기록. */
     public List<MaintenanceTask> listMaintenanceRecords() {
         return ledger.tasksForManager(manager.managerId());
     }
