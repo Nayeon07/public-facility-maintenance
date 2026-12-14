@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RiskCriteriaTest {
-    private final RiskCriteria criteria = RiskCriteria.defaults();
+    private final WeightedRiskCriteria criteria = WeightedRiskCriteria.defaults();
 
     @ParameterizedTest(name = "경과 {0}년 → {1}점")
     @CsvSource({"0,20", "4,20", "5,40", "9,40", "10,60", "14,60", "15,80", "19,80", "20,100", "45,100"})
@@ -66,8 +66,8 @@ class RiskCriteriaTest {
 
     @Test
     void weightsMustAddUpTo100() {
-        assertThrows(IllegalArgumentException.class, () -> new RiskCriteria(50, 30, 30));
-        assertThrows(IllegalArgumentException.class, () -> new RiskCriteria(110, -10, 0));
+        assertThrows(IllegalArgumentException.class, () -> new WeightedRiskCriteria(50, 30, 30));
+        assertThrows(IllegalArgumentException.class, () -> new WeightedRiskCriteria(110, -10, 0));
     }
 
     @Test
