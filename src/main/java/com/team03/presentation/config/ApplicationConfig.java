@@ -1,6 +1,7 @@
 package com.team03.presentation.config;
 
 import com.team03.assignment.AssignController;
+import com.team03.assignment.SevereFirstRiskCriteria;
 import com.team03.domain.RiskCriteria;
 import com.team03.domain.TaskLedger;
 import com.team03.inspection.InspectionController;
@@ -27,7 +28,7 @@ public class ApplicationConfig {
 
     @Bean
     RiskCriteria riskCriteria() {
-        return RiskCriteria.defaults();
+        return new SevereFirstRiskCriteria(RiskCriteria.defaults());
     }
 
     @Bean
