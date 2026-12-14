@@ -4,6 +4,7 @@ import com.team03.assignment.AssignController;
 import com.team03.domain.Assignment;
 import com.team03.domain.IssueInput;
 import com.team03.domain.JudgmentInput;
+import com.team03.domain.MaintenanceWorker;
 import com.team03.domain.ReviewDecision;
 import com.team03.domain.Severity;
 import com.team03.domain.TaskLedger;
@@ -87,13 +88,19 @@ public class DemoScenarioConfig {
             String departmentId,
             String workerId) {
         String workItemId = taskId + "-1";
-        assignment.chooseDepartment(workItemId, departmentId);
-        if (!assignment.assignItem(workItemId, workerId)) {
+        List<MaintenanceWorker> candidates = assignment.chooseDepartment(workItemId, departmentId);
+        String selectedWorkerId = candidates.stream()
+                .filter(worker -> worker.workerId().equals(workerId))
+                .findFirst()
+                .or(() -> candidates.stream().findFirst())
+                .map(MaintenanceWorker::workerId)
+                .orElseThrow(() -> new IllegalStateException("데모 작업을 배정할 후보가 없습니다"));
+        if (!assignment.assignItem(workItemId, selectedWorkerId)) {
             throw new IllegalStateException("Cannot seed assignment for " + workItemId);
         }
         WorkItem item = ledger.findWorkItem(workItemId);
         Assignment assigned = item.getAssignments().get(item.getAssignments().size() - 1);
-        return new Assigned(workItemId, assigned.getAssignmentId(), workerId);
+        return new Assigned(workItemId, assigned.getAssignmentId(), selectedWorkerId);
     }
 
     private static void completeWork(MaintenanceController maintenance, Assigned assigned,
