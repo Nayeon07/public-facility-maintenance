@@ -33,6 +33,10 @@ const labels = {
         SATURDAY: "토요일",
         SUNDAY: "일요일",
     },
+    rejectType: {
+        PERSONAL_SCHEDULE: "개인 일정",
+        DEPARTMENT_MISMATCH: "부서 불일치",
+    },
 };
 
 const viewTitles = {
@@ -121,11 +125,18 @@ async function api(path, options = {}) {
     }
 
     if (!response.ok) {
-        const message = body?.message || `요청에 실패했습니다. (${response.status})`;
-        const details = body?.violations
+        const isApplicationError = body
+            && typeof body === "object"
+            && Object.prototype.hasOwnProperty.call(body, "violations");
+        const message = isApplicationError && body.message
+            ? body.message
+            : "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        const details = isApplicationError && body.violations
             ? Object.values(body.violations).join(", ")
             : "";
-        throw new Error(details ? `${message}: ${details}` : message);
+        const error = new Error(details ? `${message}: ${details}` : message);
+        error.isUserMessage = true;
+        throw error;
     }
     return body;
 }
@@ -221,8 +232,13 @@ async function loadPendingItems(event) {
 
             if (state.workItemId) {
                 const current = items.find((item) => item.workItemId === state.workItemId);
-                if (current) selectPendingItem(current, false);
+                if (current) {
+                    selectPendingItem(current, false);
+                } else {
+                    clearPendingItemView();
+                }
             }
+            if (!items.length) clearPendingItemView();
         } catch (error) {
             document.querySelector("#pending-list").innerHTML = emptyMessage("배정 대기 목록을 불러오지 못했습니다.");
             showError(error);
@@ -280,6 +296,11 @@ function selectPendingItem(item, clearCandidates = true) {
         ${detailRow("손상 정도", labels.severity[item.severity] || item.severity)}
         ${detailRow("위험도", `${item.riskScore}점 · 우선순위 ${item.priorityGrade}등급`)}
         ${detailRow("현재 부서", item.departmentName || "미지정")}
+        ${item.lastRejectType === "DEPARTMENT_MISMATCH"
+            ? detailRow("최근 반려 부서", item.lastRejectedDepartmentName || "확인 불가")
+            : ""}
+        ${item.lastRejectType ? detailRow("최근 반려 유형", labels.rejectType[item.lastRejectType] || item.lastRejectType) : ""}
+        ${item.lastRejectReason ? detailRow("최근 반려 사유", item.lastRejectReason) : ""}
     `;
     document.querySelector("#department-actions").classList.remove("hidden");
     if (clearCandidates) document.querySelector("#candidate-list").innerHTML = "";
@@ -288,6 +309,15 @@ function selectPendingItem(item, clearCandidates = true) {
         const department = state.departments.find((candidate) => candidate.name === item.departmentName);
         if (department) document.querySelector("#department-select").value = department.departmentId;
     }
+}
+
+function clearPendingItemView() {
+    state.selectedPendingItem = null;
+    const detail = document.querySelector("#assignment-detail");
+    detail.className = "empty-state bordered";
+    detail.textContent = "선택된 세부 작업이 없습니다.";
+    document.querySelector("#department-actions").classList.add("hidden");
+    document.querySelector("#candidate-list").innerHTML = "";
 }
 
 async function loadDepartments() {
@@ -316,6 +346,14 @@ async function recommendCandidates(event) {
                 method: "POST",
                 body: JSON.stringify({ departmentId }),
             });
+            const department = state.departments.find((item) => item.departmentId === departmentId);
+            if (state.selectedPendingItem && department) {
+                state.selectedPendingItem = {
+                    ...state.selectedPendingItem,
+                    departmentName: department.name,
+                };
+                selectPendingItem(state.selectedPendingItem, false);
+            }
             renderCandidates(candidates);
             if (!candidates.length) {
                 showToast("현재 조건에 맞는 담당자가 없습니다.", true);
@@ -867,7 +905,10 @@ function showToast(message, isError = false) {
 
 function showError(error) {
     console.error(error);
-    showToast(error.message || "요청 처리 중 오류가 발생했습니다.", true);
+    const message = error?.isUserMessage
+        ? error.message
+        : "서버와 통신하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    showToast(message, true);
 }
 
 function valueOf(selector) {

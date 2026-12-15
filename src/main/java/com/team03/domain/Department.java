@@ -51,6 +51,10 @@ public final class Department {
         return worker;
     }
 
+    public boolean hasWorker(String workerId) {
+        return workers.containsKey(workerId);
+    }
+
     @Override
     public String toString() {
         return "Department[" + deptId + ", " + name + "]";

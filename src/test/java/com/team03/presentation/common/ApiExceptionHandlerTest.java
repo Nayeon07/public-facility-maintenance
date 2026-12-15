@@ -2,6 +2,7 @@ package com.team03.presentation.common;
 
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -92,7 +93,8 @@ class ApiExceptionHandlerTest {
                         .content(objectMapper.writeValueAsBytes(second)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
-                .andExpect(jsonPath("$.message", not(nullValue())));
+                .andExpect(jsonPath("$.message")
+                        .value("이미 등록된 점검 결과입니다. 점검 내역을 새로고침해 주세요."));
     }
 
     @Test
@@ -110,7 +112,24 @@ class ApiExceptionHandlerTest {
                         .content(objectMapper.writeValueAsBytes(intruder)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").value("이 작업을 처리할 권한이 없습니다."))
                 .andExpect(jsonPath("$.path")
                         .value("/api/maintenance/items/" + workItemId + "/start"));
+    }
+
+    @Test
+    void hidesTechnicalMessageAndInternalWorkItemId() {
+        ApiExceptionHandler handler = new ApiExceptionHandler();
+        org.springframework.mock.web.MockHttpServletRequest request =
+                new org.springframework.mock.web.MockHttpServletRequest(
+                        "POST", "/api/assignments/items/T-74-1/department");
+
+        ApiErrorResponse body = handler.handleConflict(
+                new IllegalStateException("Department is already set for T-74-1"), request)
+                .getBody();
+
+        assertTrue(body.message().contains("기존 담당 부서"));
+        assertFalse(body.message().contains("T-74-1"));
+        assertFalse(body.message().contains("Department"));
     }
 }

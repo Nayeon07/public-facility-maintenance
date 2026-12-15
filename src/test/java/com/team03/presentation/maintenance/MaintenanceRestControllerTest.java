@@ -113,6 +113,28 @@ class MaintenanceRestControllerTest {
                 .andExpect(jsonPath("$[0].workItemId").value(assigned.workItemId()));
     }
 
+    @Test
+    void showsDepartmentMismatchRejectionInAssignmentDetail() throws Exception {
+        Assigned assigned = createAssignedWork("R-DEPARTMENT-MISMATCH");
+        RejectionRequest rejection = new RejectionRequest(
+                assigned.workerId(), RejectType.DEPARTMENT_MISMATCH,
+                "전기 작업이 필요한 것으로 확인됨");
+
+        mvc.perform(post("/api/maintenance/assignments/{assignmentId}/reject",
+                                assigned.assignmentId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(rejection)))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/assignments/items/{workItemId}", assigned.workItemId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.departmentName").doesNotExist())
+                .andExpect(jsonPath("$.lastRejectedDepartmentName").value("기구팀"))
+                .andExpect(jsonPath("$.lastRejectType").value("DEPARTMENT_MISMATCH"))
+                .andExpect(jsonPath("$.lastRejectReason")
+                        .value("전기 작업이 필요한 것으로 확인됨"));
+    }
+
     private Assigned createAssignedWork(String resultId) throws Exception {
         IssueReportRequest issue = new IssueReportRequest("F-001", resultId, List.of(
                 new IssueReportRequest.IssueItem(

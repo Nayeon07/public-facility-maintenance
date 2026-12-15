@@ -89,6 +89,28 @@ class AssignmentRestControllerTest {
                 .andExpect(jsonPath("$", hasSize(0)));
     }
 
+    @Test
+    void canChangeDepartmentBeforeAssignment() throws Exception {
+        String workItemId = reportIssueAndGetWorkItemId();
+
+        mvc.perform(post("/api/assignments/items/{workItemId}/department", workItemId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(
+                                new DepartmentSelectionRequest("D-001"))))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/assignments/items/{workItemId}/department", workItemId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(
+                                new DepartmentSelectionRequest("D-002"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name", not(nullValue())));
+
+        mvc.perform(get("/api/assignments/items/{workItemId}", workItemId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.departmentName").value("기구팀"));
+    }
+
     private String reportIssueAndGetWorkItemId() throws Exception {
         IssueReportRequest request = new IssueReportRequest("F-001", "R-ASSIGN", List.of(
                 new IssueReportRequest.IssueItem(

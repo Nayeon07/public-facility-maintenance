@@ -86,9 +86,9 @@ public final class WorkItem {
     }
 
     /**
-     * 담당 부서 지정
-     * 부서가 없을 때(첫 배정)나, 직전 배정이 부서 불일치로 반려됐을 때만 바꿀 수 있다.
-     * 같은 부서를 다시 고르면 그대로 둔다. 개인 일정 반려 후에는 기존 부서를 유지하며, Non-Pass 후속 작업은 새 세부 작업이므로 부서가 없는 상태에서 시작한다.
+     * 담당 부서 지정.
+     * 최초 배정 전에는 후보를 비교할 수 있도록 부서를 바꿀 수 있다. 배정 이력이 생긴 뒤에는
+     * 부서 불일치 반려로 기존 부서가 해제된 경우에만 새 부서를 지정할 수 있다.
      */
     public synchronized void setDepartment(Department dept) {
         Objects.requireNonNull(dept, "dept");
@@ -96,7 +96,9 @@ public final class WorkItem {
         if (dept == department) {
             return;
         }
-        if (department != null && !lastRejectedFor(RejectType.DEPARTMENT_MISMATCH)) {
+        if (department != null
+                && !assignments.isEmpty()
+                && !lastRejectedFor(RejectType.DEPARTMENT_MISMATCH)) {
             throw new IllegalStateException("Department is already set for " + workItemId);
         }
         department = dept;
