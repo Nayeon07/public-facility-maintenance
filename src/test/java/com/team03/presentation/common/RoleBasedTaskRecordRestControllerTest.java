@@ -125,7 +125,13 @@ class RoleBasedTaskRecordRestControllerTest {
                 .andExpect(jsonPath("$[1].state").value("WAITING_ASSIGNMENT"))
                 .andExpect(jsonPath("$[1].items[0].observation")
                         .value("교체 후에도 흔들림이 남아 있음"))
-                .andExpect(jsonPath("$[1].items[0].assignments", hasSize(0)));
+                .andExpect(jsonPath("$[1].items[0].assignments", hasSize(0)))
+                // 추적 가능성: 후속 작업은 같은 점검 결과 · 시설 · 점검자 · 부위로 원 작업과 이어진다
+                .andExpect(jsonPath("$[0].resultId").value("R-RECORD"))
+                .andExpect(jsonPath("$[1].resultId").value("R-RECORD"))
+                .andExpect(jsonPath("$[1].facilityId").value("F-001"))
+                .andExpect(jsonPath("$[1].managerId").value("M-001"))
+                .andExpect(jsonPath("$[1].items[0].part").value("그네 연결부"));
 
         mvc.perform(get("/api/assignments/records"))
                 .andExpect(status().isOk())
@@ -137,6 +143,15 @@ class RoleBasedTaskRecordRestControllerTest {
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].taskId").value(originalTaskId))
                 .andExpect(jsonPath("$[0].state").value("COMPLETED"));
+
+        // 추적 가능성: 검토가 끝난 뒤에도 원 작업의 판정과 후속 작업 ID를 다시 조회할 수 있다
+        mvc.perform(get("/api/inspections/reviews/{taskId}", originalTaskId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resultId").value("R-RECORD"))
+                .andExpect(jsonPath("$.reviewId", not(nullValue())))
+                .andExpect(jsonPath("$.items[0].decision").value("NON_PASS"))
+                .andExpect(jsonPath("$.items[0].workContent").value("볼트 교체 후 작동 확인"))
+                .andExpect(jsonPath("$.followUpTaskId").value(followUpTaskId));
     }
 
     private String reportIssue() throws Exception {
