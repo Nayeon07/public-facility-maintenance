@@ -53,6 +53,12 @@ com.team03
 
 구현 과정에서 통합 DCD에 정의된 클래스 이름, 메서드와 매개변수를 공통 계약으로 사용합니다.
 
+## 문서
+
+- [사용자 매뉴얼](docs/USER_MANUAL.md)
+- [시스템 설치 및 운영 매뉴얼](docs/INSTALLATION_OPERATION_MANUAL.md)
+- [API 테스트 가이드](docs/API_TEST_GUIDE.md)
+
 ## 빌드 및 실행
 
 Windows:
@@ -95,18 +101,15 @@ curl http://localhost:8080/actuator/health
 
 팀 테스트용 엔드포인트, 초기 데이터와 전체 호출 순서는 [API 테스트 가이드](docs/API_TEST_GUIDE.md)를 참고합니다.
 
-### EC2 배포
+### 배포 서버 확인
 
-필요한 경우 Docker 없이 실행 JAR를 EC2로 전송하여 실행합니다. EC2에는 Java 17이 필요하며,
-보안 그룹에서 사용할 API 포트만 허용합니다.
+최종 애플리케이션은 Java 17이 설치된 AWS EC2에서 Spring Boot 실행 JAR로 동작합니다. 사용자는 별도의 AWS 콘솔 또는 SSH 권한 없이 공개 웹 주소와 API를 이용할 수 있습니다.
 
 ```shell
-scp build/libs/public-facility-maintenance-1.0-SNAPSHOT.jar ubuntu@<EC2_IP>:/home/ubuntu/app.jar
-ssh ubuntu@<EC2_IP> "java -jar /home/ubuntu/app.jar"
-curl http://<EC2_IP>:8080/actuator/health
+curl http://52.78.64.146:8080/actuator/health
 ```
 
-현재 데이터는 메모리에 저장되므로 서버를 재시작하면 시연용 초기 데이터로 돌아갑니다.
+로컬 설치와 실행 JAR 검증 방법은 [시스템 설치 및 운영 매뉴얼](docs/INSTALLATION_OPERATION_MANUAL.md)을 참고합니다.
 
 ## 검증
 
