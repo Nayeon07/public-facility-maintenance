@@ -132,7 +132,7 @@ JAR 파일에는 REST API, 정적 웹 화면, Spring Boot와 내장 Tomcat 실�
 
 ### 6.1 상태와 로그 확인
 
-실행 중인 터미널에서 시작 로그와 요청 처리 로그를 확인할 수 있습니다. 별도 터미널에서 다음 명령으로 상태를 확인합니다.
+실행 중인 터미널에서 Spring Boot 시작 로그와 오류 발생 시 출력되는 오류 로그를 확인할 수 있습니다. 기본 설정에서는 모든 HTTP 요청이 요청별로 기록되지는 않습니다. 별도 터미널에서 다음 명령으로 상태를 확인합니다.
 
 ```bash
 curl http://localhost:8080/actuator/health
@@ -144,11 +144,19 @@ Windows에서 `curl` 사용이 어려운 경우 웹 브라우저로 상태 확�
 
 애플리케이션을 실행한 터미널에서 `Ctrl+C`를 눌러 종료합니다. 같은 실행 명령을 다시 입력하면 애플리케이션이 재시작됩니다.
 
+Windows PowerShell:
+
+```powershell
+.\gradlew.bat bootRun
+```
+
+Git Bash, macOS 또는 Linux:
+
 ```bash
 ./gradlew bootRun
 ```
 
-또는 생성한 JAR를 다시 실행합니다.
+또는 운영체제와 관계없이 생성한 JAR를 다시 실행합니다.
 
 ```bash
 java -jar build/libs/public-facility-maintenance-1.0-SNAPSHOT.jar
@@ -201,6 +209,14 @@ $env:DEMO_DATA_ENABLED = "true"
 
 다음 명령으로 전체 기능, 동시성 제어와 아키텍처 규칙을 함께 확인할 수 있습니다.
 
+Windows PowerShell:
+
+```powershell
+.\gradlew.bat clean test performanceTest
+```
+
+Git Bash, macOS 또는 Linux:
+
 ```bash
 ./gradlew clean test performanceTest
 ```
@@ -217,11 +233,93 @@ export BASE_URL="http://52.78.64.146:8080"
 # export BASE_URL="http://localhost:8080"
 ```
 
-## 8. 공개 배포 구성
+## 8. 공개 배포 구성 및 운영
 
 최종 애플리케이션은 Java 17이 설치된 Ubuntu 기반 AWS EC2에서 Spring Boot 실행 JAR로 동작합니다. 내장 Tomcat이 8080 포트에서 웹 화면과 REST API를 함께 제공합니다.
 
-공개 서버 이용자는 HTTP 주소를 통해 웹 화면, REST API와 헬스체크에 접근할 수 있으며 AWS 콘솔, SSH 키 또는 서버 계정은 필요하지 않습니다. 배치 구조와 빌드·배포 과정은 최종보고서의 Deployment Diagram에서 확인할 수 있습니다.
+![최종 시스템 배포 구성](images/deployment-diagram.png)
+
+공개 서버 이용자는 HTTP 주소를 통해 웹 화면, REST API와 헬스체크에 접근할 수 있으며 AWS 콘솔, SSH 키 또는 서버 계정은 필요하지 않습니다. 다음 운영 절차는 서버 관리 권한과 EC2 접속용 키를 가진 운영자가 새 버전을 배포하거나 애플리케이션을 재시작할 때 사용합니다.
+
+### 8.1 JAR 빌드와 업로드
+
+먼저 로컬에서 테스트를 통과한 실행 JAR를 생성합니다.
+
+Windows PowerShell:
+
+```powershell
+.\gradlew.bat clean test bootJar
+$KEY_PATH = "C:\path\team03.pem"
+$EC2_IP = "52.78.64.146"
+ssh -i $KEY_PATH "ubuntu@$EC2_IP" "mkdir -p /home/ubuntu/app"
+scp -i $KEY_PATH build/libs/public-facility-maintenance-1.0-SNAPSHOT.jar "ubuntu@${EC2_IP}:/home/ubuntu/app/app.jar"
+```
+
+Git Bash, macOS 또는 Linux:
+
+```bash
+./gradlew clean test bootJar
+export KEY_PATH="/path/to/team03.pem"
+export EC2_IP="52.78.64.146"
+ssh -i "$KEY_PATH" ubuntu@"$EC2_IP" "mkdir -p /home/ubuntu/app"
+scp -i "$KEY_PATH" build/libs/public-facility-maintenance-1.0-SNAPSHOT.jar \
+  ubuntu@"$EC2_IP":/home/ubuntu/app/app.jar
+```
+
+빌드 결과물은 업로드 과정에서 서버의 실행 파일명인 `app.jar`로 변경합니다.
+
+### 8.2 실행과 상태 확인
+
+EC2에 SSH로 접속한 뒤 애플리케이션을 백그라운드로 실행합니다.
+
+```bash
+ssh -i "$KEY_PATH" ubuntu@"$EC2_IP"
+cd /home/ubuntu/app
+nohup java -jar app.jar > app.log 2>&1 < /dev/null &
+echo $! > app.pid
+exit
+```
+
+Git Bash, macOS 또는 Linux에서는 다음 명령으로 상태를 확인합니다.
+
+```bash
+curl --max-time 5 "http://$EC2_IP:8080/actuator/health"
+```
+
+Windows PowerShell에서는 다음과 같이 확인합니다.
+
+```powershell
+Invoke-RestMethod "http://${EC2_IP}:8080/actuator/health"
+```
+
+응답의 `status`가 `UP`이면 정상적으로 실행된 것입니다.
+
+### 8.3 로그 확인, 종료와 재시작
+
+EC2에 접속한 뒤 최근 로그 또는 실시간 로그를 확인합니다.
+
+```bash
+cd /home/ubuntu/app
+tail -n 100 app.log
+tail -f app.log
+```
+
+애플리케이션을 종료할 때는 저장된 프로세스 ID를 사용합니다.
+
+```bash
+cd /home/ubuntu/app
+kill "$(cat app.pid)"
+```
+
+종료 후 새 JAR를 업로드했다면 다음 명령으로 다시 실행합니다.
+
+```bash
+cd /home/ubuntu/app
+nohup java -jar app.jar > app.log 2>&1 < /dev/null &
+echo $! > app.pid
+```
+
+재시작하면 메모리에 저장된 기존 작업이 제거되고, `DEMO_DATA_ENABLED=true`일 때 시연 데이터가 다시 구성됩니다. 배치 구조와 계층별 구성은 최종보고서의 Deployment Diagram에서 확인할 수 있습니다.
 
 ## 9. 주요 산출물 위치
 
